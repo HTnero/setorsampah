@@ -1,0 +1,223 @@
+# SetorSampah development stack.
+# Run from the repository root:
+#   docker compose --env-file .env -f infra/compose/docker-compose.yml up -d
+# Paths below are relative to this file (infra/compose).
+
+name: setorsampah
+
+x-node-env: &node-env
+  NODE_ENV: development
+  NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+  NPM_CONFIG_FUND: 'false'
+  NPM_CONFIG_AUDIT: 'false'
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgres://${POSTGRES_USER:-setorsampah}:${POSTGRES_PASSWORD:-setorsampah_dev}@postgres:5432/${POSTGRES_DB:-setorsampah}
+  STORAGE_HEALTH_URL: http://storage:9333/cluster/status
+  S3_ENDPOINT: http://storage:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-devaccesskey}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-devsecretkey}
+  S3_BUCKET: ${S3_BUCKET:-setorsampah-photos}
+  NOTIFY_BASE_URL: http://notify-sink:8025
+
+x-node: &node
+  image: node:22-bookworm-slim
+  working_dir: /app
+  init: true
+  environment: *node-env
+  volumes:
+    - ../..:/app
+    # Dependencies live in Docker volumes, not in your Windows folder.
+    - nm_root:/app/node_modules
+    - nm_api:/app/apps/api/node_modules
+    - nm_web:/app/apps/web/node_modules
+    - nm_shared:/app/packages/shared/node_modules
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-setorsampah}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-setorsampah_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-setorsampah}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  # S3-compatible photo storage. MinIO stopped publishing Docker images in October 2025.
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: >-
+      server -dir=/data -ip=storage -ip.bind=0.0.0.0
+      -master.volumeSizeLimitMB=1024
+      -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - '${S3_PORT:-8333}:8333'
+    volumes:
+      - storage:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:9333/cluster/status || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  # Pretends to be the WhatsApp and SMS providers. Open http://localhost:8025 to see messages.
+  notify-sink:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    init: true
+    command: ['node', 'tools/notify-sink/server.mjs']
+    volumes:
+      - ../..:/app:ro
+    ports:
+      - '${NOTIFY_PORT:-8025}:8025'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:8025/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  # One-shot: applies db/migrations, then exits.
+  migrate:
+    <<: *node
+    command: ['npm', 'run', 'migrate', '-w', '@setorsampah/api']
+    environment:
+      <<: *node-env
+      SERVICE_NAME: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    <<: *node
+    command: ['npm', 'run', 'dev', '-w', '@setorsampah/api']
+    environment:
+      <<: *node-env
+      SERVICE_NAME: api
+      PORT: '3000'
+    ports:
+      - '${API_PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    <<: *node
+    command: ['npm', 'run', 'worker', '-w', '@setorsampah/api']
+    environment:
+      <<: *node-env
+      SERVICE_NAME: worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "const t=Number(require('fs').readFileSync('/tmp/worker-heartbeat','utf8'));process.exit(Date.now()-t<90000?0:1)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    restart: unless-stopped
+
+  web:
+    <<: *node
+    command: ['npm', 'run', 'dev', '-w', '@setorsampah/web']
+    environment:
+      <<: *node-env
+      SERVICE_NAME: web
+      API_PROXY_TARGET: http://api:3000
+      # File change events don't cross from Windows into containers, so poll.
+      VITE_POLLING: 'true'
+    ports:
+      - '${WEB_PORT:-5173}:5173'
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:5173/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  # Live logs of every container in this project: http://localhost:8888
+  dozzle:
+    image: amir20/dozzle:latest
+    environment:
+      DOZZLE_FILTER: label=com.docker.compose.project=setorsampah
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - '${DOZZLE_PORT:-8888}:8080'
+    healthcheck:
+      test: ['CMD', '/dozzle', 'healthcheck']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  # Not started by `up`. Used by scripts/verify.ps1 to run npm commands:
+  #   docker compose ... run --rm tools npm test
+  tools:
+    <<: *node
+    profiles: ['tools']
+    command: ['npm', '--version']
+
+volumes:
+  pgdata:
+  storage:
+  nm_root:
+  nm_api:
+  nm_web:
+  nm_shared:
