@@ -1,0 +1,85 @@
+/* Design tokens (DESIGN.md 10.3). Every text/background pair meets WCAG AA. */
+:root {
+  --color-brand: #1f6f43;
+  --color-brand-strong: #17573a;
+  --color-on-brand: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f5f2;
+  --color-border: #d6ddd7;
+  --color-text: #1b1f1c;
+  --color-text-muted: #4f5a52;
+  --color-info: #1f5fa8;
+  --color-info-bg: #e6f0fb;
+  --color-warning: #7a4f00;
+  --color-warning-bg: #fff4dc;
+  --color-danger: #b3261e;
+  --color-danger-bg: #fdecea;
+  --color-success: #1f6f43;
+  --color-success-bg: #e5f4e4;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius: 12px;
+  --touch-min: 44px;
+  --button-height: 52px;
+
+  --font-body: 16px;
+  --font-small: 14px;
+  --font-h2: 20px;
+  --font-h1: 24px;
+
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Noto Sans',
+    sans-serif;
+  font-size: var(--font-body);
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  margin: 0 0 var(--space-2);
+}
+
+h1 {
+  font-size: var(--font-h1);
+}
+
+h2 {
+  font-size: var(--font-h2);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

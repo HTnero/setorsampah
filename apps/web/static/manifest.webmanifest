@@ -1,0 +1,19 @@
+{
+  "name": "SetorSampah",
+  "short_name": "SetorSampah",
+  "description": "Setor sampah terpilah, dijemput dari rumah.",
+  "lang": "id",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f5f2",
+  "theme_color": "#1f6f43",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
