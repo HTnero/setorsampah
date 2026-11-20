@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Web admin home. More menus (DESIGN 10.2) arrive with phases 4 to 7. */
+  /** Web admin home (DESIGN 10.2). */
   import { goto } from '$app/navigation';
   import { forgetAllCodes } from '$lib/codes';
   import { t, type MessageKey } from '$lib/i18n';
@@ -13,6 +13,16 @@
   const LINKS: Array<{ href: string; title: MessageKey; hint: MessageKey; admin: boolean }> = [
     { href: '/admin/bank-sampah', title: 'adminbank.title', hint: 'adminbank.hint', admin: true },
     { href: '/admin/kategori', title: 'admincat.title', hint: 'admincat.hint', admin: true },
+    { href: '/admin/pengguna', title: 'adminuser.title', hint: 'adminuser.hint', admin: true },
+    {
+      href: '/admin/sengketa',
+      title: 'admindispute.title',
+      hint: 'admindispute.hint',
+      admin: true,
+    },
+    { href: '/admin/pencairan', title: 'adminpay.title', hint: 'adminpay.hint', admin: true },
+    { href: '/admin/fraud', title: 'adminfraud.title', hint: 'adminfraud.hint', admin: true },
+    { href: '/admin/audit', title: 'adminaudit.title', hint: 'adminaudit.hint', admin: true },
     {
       href: '/operator/penjemputan',
       title: 'opspickup.title',

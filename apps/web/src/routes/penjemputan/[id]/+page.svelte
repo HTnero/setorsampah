@@ -14,6 +14,12 @@
   import { t, type MessageKey } from '$lib/i18n';
 
   let pickup = $state<Pickup | null>(null);
+  /** An open or decided dispute about this pickup (DISP-1, DISP-4). */
+  let dispute = $state<{
+    status: 'open' | 'decided';
+    decision: 'upheld' | 'rejected' | null;
+    decisionReason: string | null;
+  } | null>(null);
   let offlineCode = $state<string | null>(null);
   let loading = $state(true);
   let busy = $state(false);
@@ -30,6 +36,18 @@
       pickup = await api<Pickup>('GET', `/v1/pickups/${encodeURIComponent(id)}`);
       if (pickup.code) rememberCode(pickup.id, pickup.code);
       else forgetCode(pickup.id);
+      if (pickup.status === 'completed') {
+        const mine = await api<{
+          disputes: Array<{
+            subject: { type: string; id: string };
+            status: 'open' | 'decided';
+            decision: 'upheld' | 'rejected' | null;
+            decisionReason: string | null;
+          }>;
+        }>('GET', '/v1/disputes');
+        dispute =
+          mine.disputes.find((d) => d.subject.type === 'pickup' && d.subject.id === id) ?? null;
+      }
     } catch (err) {
       error = errorText(err);
       if (err instanceof ApiError && err.status === 0) offlineCode = rememberedCode(id);
@@ -305,6 +323,17 @@
       {/if}
     {:else if pickup.status === 'cancelled'}
       <a class="btn" href="/setor">{t('pickup.book_again')}</a>
+    {:else if pickup.status === 'completed'}
+      {#if dispute?.status === 'open'}
+        <p class="banner warning" role="status">{t('dispute.pickup_open')}</p>
+      {:else if dispute}
+        <section class="card">
+          <h2>{dispute.decision === 'upheld' ? t('dispute.upheld') : t('dispute.rejected')}</h2>
+          {#if dispute.decisionReason}<p>{dispute.decisionReason}</p>{/if}
+        </section>
+      {:else}
+        <a class="btn link" href="/penjemputan/{pickup.id}/sengketa">{t('dispute.report')}</a>
+      {/if}
     {/if}
   {:else if error}
     <p class="banner danger" role="alert">{error}</p>

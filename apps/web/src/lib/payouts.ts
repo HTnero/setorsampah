@@ -101,6 +101,15 @@ export function parseRupiah(input: string): number | null {
   return Number(digits);
 }
 
+/** "-10.000", "−10000" or "+625": a signed whole-rupiah adjustment; null if not a number. */
+export function parseSignedRupiah(input: string): number | null {
+  const text = input.trim().replace(/^[−–]/, '-');
+  const negative = text.startsWith('-');
+  const amount = parseRupiah(text.replace(/^[+-]\s*/, ''));
+  if (amount === null || amount === 0) return null;
+  return negative ? -amount : amount;
+}
+
 export interface HandoverLine {
   categoryId: string;
   name: string;

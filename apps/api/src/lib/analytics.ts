@@ -10,6 +10,8 @@ export interface AnalyticsEvent {
   name: string;
   bankSampahId?: string | null;
   actorRole?: ActorRole | null;
+  /** When it happened by the app's clock; defaults to the database's time. */
+  at?: Date;
   properties?: Record<string, unknown>;
 }
 
@@ -56,8 +58,14 @@ export async function recordEvent(db: Db, event: AnalyticsEvent): Promise<void> 
   }
   await q(
     db,
-    `INSERT INTO analytics_events (name, bank_sampah_id, actor_role, properties)
-     VALUES ($1, $2, $3, $4)`,
-    [event.name, event.bankSampahId ?? null, event.actorRole ?? null, JSON.stringify(properties)],
+    `INSERT INTO analytics_events (name, bank_sampah_id, actor_role, properties, at)
+     VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()))`,
+    [
+      event.name,
+      event.bankSampahId ?? null,
+      event.actorRole ?? null,
+      JSON.stringify(properties),
+      event.at ?? null,
+    ],
   );
 }

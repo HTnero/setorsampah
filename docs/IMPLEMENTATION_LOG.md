@@ -393,3 +393,30 @@ Started 2026-11-20 14:20 WIB, after phase 4. API and screens were written in Cla
 ---
 
 **Phase 5 complete:** 2026-11-20 14:56 WIB. Every PRD 8.5 and 8.6 acceptance criterion passes as an API test. The "reconciliation reports no differences after a full demo day" check is still to be done by hand.
+
+---
+
+## Phase 6: Disputes, oversight, notifications and reports
+
+Started 2026-11-20 15:05 WIB, after phase 5. Written in two parts, each verified before the next was copied in.
+
+### Stages 6.1 to 6.3: Disputes, admin tools and fraud flags
+
+- Started: 2026-11-20 15:05 WIB · Finished: 2026-11-20 16:08 WIB
+- Goal: DISP-1 to DISP-5, ADM-2 to ADM-6, BAL-5, AUTH-12 screens; PRD 7.3, 8.7; D-4, D-7, D-13
+- Changes:
+  - `db/migrations/0008_disputes_oversight.sql`: disputes keep their bank sampah, the operator who answered and the adjustment; `received_source = dispute`; one open fraud flag per kind and person; audit log indexes
+  - `apps/api/src/disputes/routes.ts`: opening on a completed pickup within 48 hours (and through "Not received"), up to 3 evidence photos, the subject's full record (items, timeline with device and server times and locations, photos, codes; or the payout with its slip), the operator's answer within 2 days, the admin queue with the 5-working-day target, and the decision: an upheld pickup posts an adjustment (anything past the balance becomes owed), an upheld payout returns to Requested, a rejected payout closes as received; both sides are notified
+  - `apps/api/src/oversight/routes.ts`: search by name, phone, email or ID; a user's balances, ledger, pickups, payouts and flags; adjustments that must name a reference belonging to that depositor and bank sampah, with the audit row; overdue payouts and what each bank sampah owes; the audit log; fraud flag review
+  - `apps/api/src/oversight/fraud.ts` (hourly): shared identity (phone or device), self-confirmation, rejected offline codes, expired pickups, phone prices above the server's
+  - `lib/analytics.ts`: an event can carry the app's time
+  - `apps/web`: report a problem from a completed pickup (`/penjemputan/[id]/sengketa`); operator disputes (`/operator/sengketa`); admin Sengketa, Pengguna, Pengawasan pencairan, Tanda kecurangan and Log audit (`/admin/*`)
+  - tests: `8.7-operator-admin.test.ts` (5), `disputes.test.ts` (6)
+- Checked before the run, in Claude's workspace: migration 0008 applies; all 76 new or changed SQL statements prepare; the API and page scripts type-check.
+- Verification: run `20261120-160151` (342 s, all steps passed, first attempt): tests 258 of 258 (24 shared, 203 API, 31 web), including `8.7-operator-admin.test.ts` 5 of 5; `svelte-check` with no warnings; web build 247.8 KB of the 300 KB budget.
+- Decisions and issues:
+  - **PRD 8.7, 360 px layout** is a browser check and moves to stage 7.2. The isolation criterion is tested across payouts, handovers, disputes, alerts and pickups; stage 7.3 extends it to every staff endpoint.
+  - **A collector who is also a depositor** shares one user record (one account per phone number), so "shared identity by phone" means that user has an active collector membership and a balance or pickup at the same bank sampah.
+  - **A rejected "not received" dispute** closes the payout with `received_source = dispute`, so the confirmed-received metric still counts only the depositor's own taps (D-10).
+  - **The web build grew by 23 KB** with the admin screens; they load on demand, but the budget counts every chunk.
+- Commit: the commit titled "Stages 6.1 to 6.3: Disputes, admin tools and fraud flags"

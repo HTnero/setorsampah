@@ -2,6 +2,7 @@ import { assignmentJob, confirmationJob } from '../collection/jobs';
 import { q, withTransaction } from '../db/tx';
 import { handoverJob } from '../handover/jobs';
 import { anonymizeUser } from '../identity/users';
+import { fraudJob } from '../oversight/fraud';
 import { reconcileLedger } from '../ledger/reconcile';
 import { payoutJob } from '../payouts/jobs';
 import { generateWindows } from '../scheduling/windows';
@@ -70,4 +71,5 @@ export const ALL_JOBS: readonly Job[] = [
   confirmationJob,
   payoutJob,
   handoverJob,
+  fraudJob,
 ];

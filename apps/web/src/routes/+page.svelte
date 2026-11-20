@@ -163,6 +163,12 @@
           </a>
         </li>
         <li>
+          <a class="option" href="/operator/sengketa">
+            <strong>{t('opsdispute.title')}</strong>
+            <span class="muted">{t('opsdispute.hint')}</span>
+          </a>
+        </li>
+        <li>
           <a class="option" href="/operator/pengaturan">
             <strong>{t('ops.settings_title')}</strong>
             <span class="muted">{t('ops.settings_hint')}</span>

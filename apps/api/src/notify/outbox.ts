@@ -42,7 +42,9 @@ export type NotificationTemplate =
   | 'booking_blocked'
   | 'payout_requested'
   | 'payout_paid'
-  | 'payout_cancelled';
+  | 'payout_cancelled'
+  | 'dispute_opened'
+  | 'dispute_decided';
 
 export async function enqueueNotification(
   db: Db,

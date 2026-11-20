@@ -8,7 +8,8 @@ import type { FastifyInstance } from 'fastify';
 import type { PoolClient } from 'pg';
 import { z } from 'zod';
 import { isMinor, localDate, maskPhone } from '@setorsampah/shared';
-import { one, q, withTransaction, type Db } from '../db/tx';
+import { q, withTransaction, type Db } from '../db/tx';
+import { openDispute } from '../disputes/routes';
 import { actorOf, parse, requireAuth, type AuthContext } from '../http/auth';
 import type { Services } from '../http/services';
 import { verifyUserPin } from '../identity/pin';
@@ -529,16 +530,14 @@ export function payoutRoutes(app: FastifyInstance, s: Services): void {
       if (row.status !== 'paid') throw new AppError(409, 'PAYOUT_NOT_PAID', 'payout.not_paid');
       if (row.disputed) throw new AppError(409, 'DISPUTE_OPEN', 'payout.dispute_open');
       const now = s.clock();
-      const disputeId = one(
-        (
-          await q<{ id: string }>(
-            tx,
-            `INSERT INTO disputes (subject_type, subject_id, opened_by, reason, created_at)
-             VALUES ('payout', $1, $2, $3, $4) RETURNING id`,
-            [id, auth.userId, reason, now],
-          )
-        ).rows,
-      ).id;
+      const disputeId = await openDispute(tx, {
+        subjectType: 'payout',
+        subjectId: id,
+        bankSampahId: row.bank_sampah_id,
+        depositorId: auth.userId,
+        reason,
+        now,
+      });
       await q(
         tx,
         `INSERT INTO ops_alerts (bank_sampah_id, payout_id, kind, details, created_at)

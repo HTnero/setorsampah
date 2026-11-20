@@ -11,10 +11,12 @@ import { bookingRoutes } from './booking/routes';
 import { adminCatalogRoutes } from './catalog/admin-routes';
 import { settingsRoutes } from './catalog/settings-routes';
 import { collectionRoutes } from './collection/routes';
+import { disputeRoutes } from './disputes/routes';
 import { handoverRoutes } from './handover/routes';
 import { identityRoutes } from './identity/routes';
 import { payoutRoutes } from './payouts/routes';
 import { AppError } from './lib/errors';
+import { oversightRoutes } from './oversight/routes';
 
 export type HealthCheck = () => Promise<void>;
 
@@ -91,6 +93,8 @@ export function buildApp(options: AppOptions): FastifyInstance {
     collectionRoutes(app, options.services);
     payoutRoutes(app, options.services);
     handoverRoutes(app, options.services);
+    disputeRoutes(app, options.services);
+    oversightRoutes(app, options.services);
   }
 
   app.setNotFoundHandler((request, reply) => {
