@@ -84,6 +84,23 @@ if (-not $SkipInstall) {
 $null = Invoke-Step 'format' "$compose run --rm tools npm run format"
 $null = Invoke-Step 'lint' "$compose run --rm tools npm run lint"
 $null = Invoke-Step 'typecheck' "$compose run --rm tools npm run typecheck"
+
+# The API tests need PostgreSQL. They create their own database on it (setorsampah_test),
+# so development data is never touched.
+$null = Invoke-Step 'db-up' "$compose up -d postgres"
+$t0 = Get-Date
+$dbReady = $false
+for ($i = 0; $i -lt 60; $i++) {
+    $id = & docker @composeArgs ps -q postgres 2>$null | Select-Object -First 1
+    if ($id) {
+        $health = ((& docker inspect -f '{{.State.Health.Status}}' $id.Trim() 2>$null) | Out-String).Trim()
+        if ($health -eq 'healthy') { $dbReady = $true; break }
+    }
+    Start-Sleep -Seconds 2
+}
+$dbDetail = if ($dbReady) { 'postgres healthy' } else { 'postgres not healthy after 120 s' }
+Add-Result 'db-ready' $dbReady $dbDetail ([math]::Round(((Get-Date) - $t0).TotalSeconds, 1))
+
 $null = Invoke-Step 'test' "$compose run --rm tools npm test"
 $null = Invoke-Step 'build-web' "$compose run --rm tools npm run build:check"
 
@@ -124,6 +141,9 @@ if (-not $SkipStart) {
         } | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
     $detail = if ($allOk) { 'all services healthy' } else { "not ready: $notReady" }
     Add-Result 'wait-healthy' $allOk $detail $secs
+
+    # --- Demo data (stage 1.7). Safe to run every time. -------------------------
+    $null = Invoke-Step 'seed' "$compose run --rm tools npm run seed -w @setorsampah/api"
 
     # --- 6. Smoke tests from Windows ------------------------------------------
     Write-Host ''

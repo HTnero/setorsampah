@@ -108,3 +108,104 @@ Started 2026-11-13 22:58 WIB. All seven stages were written together and verifie
 ---
 
 **Phase 0 complete:** 2026-11-13 23:50 WIB. Every service in plan section 3 runs healthy from `docker compose up`; the web page loads and reaches `/healthz`. CI on GitHub still has to pass once after the first push. Waiting for review before phase 1.
+
+---
+
+## Phase 1: Data foundation and ledger core
+
+Started 2026-11-20 10:24 WIB, after the phase 0 push (`origin/main` at `8db14c5`). As in phase 0, all stages were written together and are verified in one run.
+
+**Checked before the first run**, in Claude's workspace, which has PostgreSQL 16 but no PostGIS and no project dependencies:
+
+- The three migrations apply cleanly to an empty PostgreSQL 16 database, with the PostGIS columns swapped for plain text, and create all 37 tables in DESIGN 4.2.
+- The database rules behave as intended there, tried by hand as the app role and the owner: two open pickups allowed and a third refused; window capacity; one credit per pickup; no negative buckets; one open payout request; a cash payout can't be marked paid without a slip photo; a pickup can't be completed without its figures; append-only tables refuse UPDATE and DELETE from the app (permission denied) and from the owner (trigger); the app can't write the migration history.
+- The reconciliation, job-claim and idempotency queries return what the code expects.
+- The shared helpers type-check under the project's compiler options and reproduce the PRD 8.4 example and the DESIGN 10.6 formats.
+- UUIDv7, encryption, the permission table, the personal-data guard for analytics and request hashing were run with Node.
+
+### Stage 1.1: Schema and database rules
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: DESIGN 4.2 tables, DESIGN 4.3 constraints, BOOK-4, PAY-12, BAL-3
+- Changes: `db/migrations/0002_core_schema.sql`, `db/migrations/0003_integrity.sql`, `apps/api/src/scheduling/windows.ts`, `apps/api/src/db/schema.test.ts`
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): `schema.test.ts` 15 of 15 passed, including the simultaneous-booking cases. Migrations 0002 and 0003 applied to the development database in run `20261120-105345` (446 ms and 10 ms)
+- Decisions and issues:
+  - Status values are `text` with CHECK lists rather than Postgres enums, so later phases can add values with a plain migration.
+  - The open-pickup limit is a trigger with a per-depositor advisory lock, so two bookings arriving together can't both slip under the limit.
+  - Unique indexes also stop a pickup being credited twice and a payout request being reserved twice.
+- Commit: `e97666c`
+
+### Stage 1.2: App database role
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: the app connects with a role that can't change or delete append-only rows (plan 1.2, ADM-5, BAL-2)
+- Changes: `apps/api/src/db/migrations.ts`, `apps/api/src/db/migrate.ts`, `apps/api/src/config.ts`, `infra/compose/docker-compose.yml`, `.env.example`
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): `wait-healthy` ok with the API, worker and seed connecting as `setorsampah_app`; `migrate` reported `appRole: setorsampah_app`; the append-only cases in `schema.test.ts` passed for the app role and the owner
+- Decisions and issues:
+  - Migrations run as the database owner (`MIGRATE_DATABASE_URL`); the API, worker and seed use `setorsampah_app` (`DATABASE_URL`). The migration runner creates the role and re-applies its grants after every run, so new tables are covered automatically.
+  - Append-only tables are protected twice: the app role has no UPDATE or DELETE on them, and a trigger refuses both for every role, the owner included.
+- Commit: `27c55b5`
+
+### Stage 1.3: Shared helpers
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: rupiah and weight arithmetic (PRICE-8, WEIGH-3), local time (DESIGN 4.1), status values
+- Changes: `packages/shared/src/` (`money.ts`, `weight.ts`, `time.ts`, `statuses.ts` and tests)
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): shared package 17 of 17 passed (`money`, `weight`, `time`, `errors`)
+- Decisions and issues: Indonesia has no daylight saving time, so WIB, WITA and WIT are fixed offsets and no time zone database is needed.
+- Commit: `67fcbcd`
+
+### Stage 1.4: Cross-cutting API pieces
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: `authorize()` (PRD 3.2), idempotency keys (DESIGN 7.1), audit writer (ADM-5), analytics writer (ANL-1), local encryption (DESIGN 5.3, 8.3)
+- Changes: `apps/api/src/lib/` (`policy.ts`, `idempotency.ts`, `audit.ts`, `analytics.ts`, `crypto.ts`, `uuid.ts`, `errors.ts` and tests), `apps/api/src/app.ts`, `apps/web/src/lib/i18n/id.ts`
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): `policy.test.ts` 10, `crypto.test.ts` 5 and `records.test.ts` 8 passed; `app.test.ts` 7 passed with the new error handling
+- Decisions and issues:
+  - The permission table has no action that lets an operator or admin confirm a weighing, so "confirm on behalf" can't be added by accident (PRD 3.2, 8.4).
+  - The analytics writer refuses any property whose name contains a personal word (name, phone, address, account, holder, email, PIN, OTP, code, password), however deeply nested.
+  - IDs are UUIDv7, generated in the API, because PostgreSQL 16 can't generate them.
+- Commit: `60268f6`
+
+### Stage 1.5: Ledger
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: DESIGN 5.4 with D-3, D-4, D-5, D-7; PRD 8.5
+- Changes: `apps/api/src/ledger/ledger.ts`, `apps/api/src/ledger/ledger.test.ts`, `apps/api/src/db/tx.ts`, `apps/api/src/db/pool.ts`
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): `ledger.test.ts` 11 of 11 passed, including the PRD 8.4 example and 20 simultaneous payout requests on one account (exactly 10 succeeded)
+- Decisions and issues: Postgres `bigint` values are read as JavaScript numbers. Every amount fits safely, and the reader throws on any value that doesn't.
+- Commit: `e5d3c1d`
+
+### Stage 1.6: Property tests and reconciliation job
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: ledger invariants under random operations; daily reconciliation (PRD 9)
+- Changes: `apps/api/src/ledger/ledger.property.test.ts`, `apps/api/src/ledger/reconcile.ts`, `apps/api/src/ledger/reconcile.test.ts`, `apps/api/src/jobs/`, `apps/api/src/worker.ts`
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): the property test passed all 30 seeded sequences of 25 steps (13.7 s); `reconcile.test.ts` 6 of 6 passed. In the running stack the worker ran `reconcile-ledger` for 2026-11-20: 0 accounts, 0 differences
+- Decisions and issues:
+  - **The worker uses a small scheduler built on a `job_runs` table instead of pg-boss** (DESIGN 3.2). Each run is claimed once per key across workers, and a failed run is retried up to 3 times. This needs no extra schema or library. pg-boss can still be added in phase 6 if notification sending needs its queues.
+  - Reconciliation runs daily from 00:30 WIB. On a fresh worker start it runs at once if today's run hasn't happened yet.
+- Commit: `9e902ae`
+
+### Stage 1.7: Seed data
+
+- Started: 2026-11-20 10:24 WIB · Finished: 2026-11-20 11:03 WIB
+- Goal: one bank sampah with a service area, the category catalogue, prices and one user per role
+- Changes: `apps/api/src/db/seed.ts`, `apps/api/src/db/seed-cli.ts`, `apps/api/src/db/seed.test.ts`, `scripts/verify.ps1` (new `db-up`, `db-ready` and `seed` steps)
+- Verification: Run `20261120-105723` (122 s, all 16 steps passed): `seed.test.ts` 4 of 4 passed; the `seed` step loaded 1 bank sampah, 4 users, 6 categories, 6 prices and 24 timetable rows; the smoke checks all passed
+- Decisions and issues:
+  - "Bank Sampah Contoh RW 05", a made-up bank sampah in Grogol, West Jakarta, near Universitas Tarumanagara. It has a pickup fee of Rp 2.000, a 3 kg minimum, cash and e-wallet payouts, and Monday to Saturday windows from 08.00 to 17.00.
+  - Test infrastructure: API tests create a fresh `setorsampah_test` database on every run and never touch development data. The CI workflow now starts a PostGIS service for them; the updated `.github/workflows/ci.yml` was handed to the developer to save, as before.
+- Commit: the commit titled "Stage 1.7: Seed data, verification steps and CI database"
+
+**Verification runs**
+
+- Run `20261120-104356`: every step failed because Docker Desktop wasn't running. No code was exercised.
+- Run `20261120-105345`: 14 of 16 steps passed, with the stack healthy, migrations applied and the seed loaded. `typecheck` and `test` failed on one line in `ledger.property.test.ts`: an edit meant for the test's model was applied in two places, and the second copy referred to a variable that doesn't exist there. Every other test passed. The line was removed.
+- Run `20261120-105723`: **all 16 steps passed**, 84 tests (17 shared, 67 API).
+
+**Commits.** Each stage has its own commit, but the stages were verified together, so only the last commit of the phase is known to build and pass on its own. The first commit attempt left a stale `.git/HEAD.lock`, because deleting files in the repository folder hadn't been approved for this session. After approval, the lock and the temporary objects left by that attempt were removed, `git fsck` reported no problems, and the remaining stages were committed.
+
+---
+
+**Phase 1 complete:** 2026-11-20 11:03 WIB. Migrations run cleanly from empty (the test database is rebuilt on every run), the PRD 8.4 example and the ledger invariants pass as tests, and the seed data loads. Waiting for review before phase 2.

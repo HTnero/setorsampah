@@ -8,6 +8,25 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # The API tests create their own database (setorsampah_test) on this server.
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: setorsampah
+          POSTGRES_PASSWORD: setorsampah_dev
+          POSTGRES_DB: setorsampah
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U setorsampah"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_ADMIN_URL: postgres://setorsampah:setorsampah_dev@localhost:5432/postgres
+      APP_DB_USER: setorsampah_app
+      APP_DB_PASSWORD: setorsampah_app_ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

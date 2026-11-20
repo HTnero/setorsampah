@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.2, phase 0 in progress (see `docs/IMPLEMENTATION_LOG.md`) |
+| **Status** | v0.2; phases 0 and 1 complete, phase 2 next (see `docs/IMPLEMENTATION_LOG.md`) |
 | **Date** | 13 November 2026 |
 | **Based on** | `docs/PRD.md` v0.2 and `docs/DESIGN.md` v0.1 (including decisions D-1 to D-17) |
 | **Scope** | First release (all P0 requirements). P1 items are listed in section 9 |
@@ -53,7 +53,7 @@ npm workspaces manage the three packages. TypeScript everywhere.
 | `postgres` | `postgis/postgis:16-3.4` | Database with PostGIS; data in a named volume | 5432 | 0 |
 | `migrate` | `node:22-bookworm-slim` with the repository mounted | One-shot: runs migrations, then exits. `api` and `worker` wait for it | — | 0 |
 | `api` | `node:22-bookworm-slim` with the repository mounted | REST API `/v1`, health check at `/healthz` | 3000 | 0 |
-| `worker` | `node:22-bookworm-slim` with the repository mounted | Scheduled jobs and notification sending (pg-boss) | — | 0 |
+| `worker` | `node:22-bookworm-slim` with the repository mounted | Scheduled jobs and notification sending (a small scheduler on the `job_runs` table; see the log, stage 1.6) | — | 0 |
 | `web` | `node:22-bookworm-slim` with the repository mounted | Vite dev server. In the production file (stage 7.4): nginx serving the built PWA and proxying `/v1` to `api` | 5173 | 0 |
 | `storage` | `chrislusf/seaweedfs` | S3-compatible storage for photos (MinIO stopped publishing Docker images in October 2025). The bucket is created in stage 4.5 | 8333 | 0 |
 | `notify-sink` | `node:22-bookworm-slim` running `tools/notify-sink` | Pretends to be the WhatsApp and SMS providers; shows every message sent, including OTPs, at a web page | 8025 | 0 |
