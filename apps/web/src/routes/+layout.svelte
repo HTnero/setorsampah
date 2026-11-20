@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import '../app.css';
+  import BottomNav from '$lib/components/BottomNav.svelte';
   import { t } from '$lib/i18n';
   import { isPublicPath, loginPathFor } from '$lib/nav';
   import { loadSession, session } from '$lib/session.svelte';
@@ -12,6 +13,13 @@
   let online = $state(true);
 
   const isPublic = $derived(isPublicPath(page.url.pathname));
+
+  /** Depositor pages with the bottom tabs (DESIGN 10.2). */
+  const DEPOSITOR_TABS = ['/', '/setor', '/riwayat', '/akun', '/harga', '/alamat'];
+  const showNav = $derived(
+    session.me?.mode === 'depositor' &&
+      (DEPOSITOR_TABS.includes(page.url.pathname) || page.url.pathname.startsWith('/penjemputan/')),
+  );
 
   onMount(() => {
     online = navigator.onLine;
@@ -45,7 +53,12 @@
 {/if}
 
 {#if isPublic || session.me}
-  {@render children()}
+  <div class:has-nav={showNav}>
+    {@render children()}
+  </div>
+  {#if showNav}
+    <BottomNav />
+  {/if}
 {:else}
   <p class="loading" role="status">{t('common.loading')}</p>
 {/if}

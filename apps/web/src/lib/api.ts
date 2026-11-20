@@ -46,12 +46,23 @@ export function deviceId(): string {
 
 type Method = 'GET' | 'POST' | 'PUT';
 
-export async function api<T>(method: Method, path: string, body?: unknown): Promise<T> {
+export interface ApiOptions {
+  /** Makes a write safe to repeat: a retry gets the first answer (DESIGN 7.1). */
+  idempotencyKey?: string;
+}
+
+export async function api<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: ApiOptions = {},
+): Promise<T> {
   const headers: Record<string, string> = {
     'X-Requested-With': 'setorsampah',
     'X-Device-Id': deviceId(),
   };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
   let response: Response;
   try {

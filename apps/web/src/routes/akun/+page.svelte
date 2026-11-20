@@ -6,6 +6,7 @@
   import { errorText } from '$lib/errors';
   import { t } from '$lib/i18n';
   import { modeName } from '$lib/modes';
+  import { forgetAllCodes } from '$lib/codes';
   import { logout, session, signedIn, signedOut, takeNotice } from '$lib/session.svelte';
   import type { Me } from '$lib/types';
 
@@ -49,6 +50,7 @@
   async function signOut(): Promise<void> {
     busy = true;
     await logout();
+    forgetAllCodes();
     signedOut(t('account.logged_out'));
     await goto('/masuk', { replaceState: true });
   }

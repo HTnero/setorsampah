@@ -301,3 +301,28 @@ Started 2026-11-20 12:03 WIB, after review of phase 2. Like phase 2, it is verif
   - **Operators are created by admins** with a web password of at least 12 characters, and optionally a phone number for the PWA (PIN set at first sign-in, D-11).
   - **Price limits per category (PRICE-10, P1)** are enforced when an admin sets them; none are set by default.
 - Commit: the commit titled "Stages 3.1 to 3.5 and 3.7: Bank sampah, settings, windows and booking API"
+
+### Stage 3.6 and the settings screens: Booking, operator and admin screens
+
+- Started: 2026-11-20 12:38 WIB · Finished: 2026-11-20 12:50 WIB
+- Goal: BOOK-1 to BOOK-8 and AREA-2, AREA-5 in the app; OPS-4, SLOT-1 to SLOT-4 and ADM-1 screens; DESIGN 10.2, 10.4, 10.5, 10.7, 10.8
+- Changes, all in `apps/web`:
+  - depositor: `/alamat` (map pin, address, landmark, coverage, "Kabari saya"), `/setor` (three steps with a running estimate), `/penjemputan/[id]` (status, code card, collector, cancel), `/riwayat`, `/harga`, a new home, and the bottom tabs
+  - operator: `/operator/pengaturan` (fee, minimum, payout methods, categories and prices), `/operator/jadwal` (weekly timetable, windows per day, capacity, closures)
+  - admin: `/admin/bank-sampah` and `/admin/bank-sampah/[id]` (area drawn on the map, hub, suspend, operators), `/admin/kategori`, and links on `/admin`
+  - `src/lib/`: `booking.ts` (types, kg and status formatting), `codes.ts` (pickup codes kept on the phone), components `MapView`, `StatusChip`, `BottomNav`; `api.ts` sends an Idempotency-Key when asked; Bahasa Indonesia text for every new screen and API error
+  - `leaflet` and `@types/leaflet` added; unit tests in `booking.test.ts`
+- Checked before the run, in Claude's workspace: the TypeScript helpers type-check under strict settings and the 8 new web tests pass with a small harness. Svelte tools aren't available there.
+- Verification: Run `20261120-124755` (163 s, all 17 steps passed, first attempt): `svelte-check` 0 errors and 0 warnings; tests 194 of 194 (24 shared, 145 API, 25 web); web build 178.3 KB compressed of the 300 KB budget (77 files); seed and the 7 smoke checks passed.
+- Decisions and issues:
+  - **Maps** use Leaflet with OpenStreetMap tiles, loaded only on the map screens. The map screens need internet; production tiles go behind the provider adapter in stage 7.5.
+  - **No Leaflet-Geoman.** The service area is drawn by tapping its corners, with "undo" and "start again". This keeps a dependency and about 70 KB out of the build.
+  - **Pickup codes** are kept in the phone's local storage after the first load, so the code card opens offline (BOOK-6). They are removed when the pickup closes or the person signs out. DESIGN 5.3 says IndexedDB; local storage is enough for at most 2 codes.
+  - **Saldo tab** joins the bottom tabs with the balance screens in phase 5.
+  - **Booking photos** (up to 3) are added to step 3 with photo storage in stage 4.5.
+  - **If a window fills while booking**, the person returns to step 2 with the categories and weights kept (PRD 7.1).
+- Commit: the commit titled "Stage 3.6: Booking, operator settings and admin screens"
+
+---
+
+**Phase 3 complete:** 2026-11-20 12:50 WIB. Every PRD 8.2 acceptance criterion passes as an API test (`8.2-booking.test.ts`), including the check that the collector's pickup list never carries the code, and every booking, settings and admin step has a screen. Waiting for review before phase 4.

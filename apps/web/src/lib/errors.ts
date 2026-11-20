@@ -4,6 +4,7 @@
  */
 import type { PinProblem } from '@setorsampah/shared';
 import { ApiError } from './api';
+import { formatKg } from './booking';
 import { isMessageKey, t, type MessageKey } from './i18n';
 
 function numberDetail(details: Record<string, unknown>, name: string): number | null {
@@ -62,6 +63,12 @@ export function errorText(err: unknown): string {
       const until = details.lockedUntil;
       return typeof until === 'string'
         ? t('auth.pin_locked_until', { time: clockTime(until) })
+        : t(messageKey);
+    }
+    case 'booking.below_minimum': {
+      const minimum = numberDetail(details, 'minWeightHg');
+      return minimum !== null
+        ? t('booking.below_minimum_kg', { kg: formatKg(minimum) })
         : t(messageKey);
     }
     case 'auth.pin_weak': {

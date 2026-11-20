@@ -1,13 +1,34 @@
 <script lang="ts">
-  /** Web admin landing page. The admin menus (DESIGN 10.2) arrive with phases 3 to 7. */
+  /** Web admin home. More menus (DESIGN 10.2) arrive with phases 4 to 7. */
   import { goto } from '$app/navigation';
-  import { t } from '$lib/i18n';
+  import { forgetAllCodes } from '$lib/codes';
+  import { t, type MessageKey } from '$lib/i18n';
   import { modeName } from '$lib/modes';
   import { logout, session, signedOut } from '$lib/session.svelte';
 
   let busy = $state(false);
 
   const me = $derived(session.me);
+
+  const LINKS: Array<{ href: string; title: MessageKey; hint: MessageKey; admin: boolean }> = [
+    { href: '/admin/bank-sampah', title: 'adminbank.title', hint: 'adminbank.hint', admin: true },
+    { href: '/admin/kategori', title: 'admincat.title', hint: 'admincat.hint', admin: true },
+    {
+      href: '/operator/pengaturan',
+      title: 'ops.settings_title',
+      hint: 'ops.settings_hint',
+      admin: false,
+    },
+    {
+      href: '/operator/jadwal',
+      title: 'ops.schedule_title',
+      hint: 'ops.schedule_hint',
+      admin: false,
+    },
+    { href: '/operator/reset-pin', title: 'opsreset.title', hint: 'opsreset.intro', admin: false },
+  ];
+
+  const links = $derived(LINKS.filter((link) => link.admin === (me?.mode === 'admin')));
 
   $effect(() => {
     if (me && me.mode !== 'admin' && me.mode !== 'operator') {
@@ -18,6 +39,7 @@
   async function signOut(): Promise<void> {
     busy = true;
     await logout();
+    forgetAllCodes();
     signedOut(t('account.logged_out'));
     await goto('/admin/masuk', { replaceState: true });
   }
@@ -43,6 +65,16 @@
         {t('account.logout')}
       </button>
     </header>
-    <p class="card">{t('admin.menu_note')}</p>
+    <ul class="list-plain">
+      {#each links as link (link.href)}
+        <li>
+          <a class="option" href={link.href}>
+            <strong>{t(link.title)}</strong>
+            <span class="muted">{t(link.hint)}</span>
+          </a>
+        </li>
+      {/each}
+    </ul>
+    <p class="muted small">{t('admin.menu_note')}</p>
   {/if}
 </main>

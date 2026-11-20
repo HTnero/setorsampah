@@ -391,3 +391,129 @@ a {
 .option strong {
   font-size: var(--font-h2);
 }
+
+.chip.danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* Phase 3: forms with selects and text areas, booking and settings layouts. */
+.field textarea,
+.field select {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font: inherit;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+fieldset.field {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.option.selected {
+  border-color: var(--color-brand);
+  box-shadow: inset 0 0 0 2px var(--color-brand);
+}
+
+.option:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.has-nav {
+  padding-bottom: 72px;
+}
+
+.has-footer {
+  padding-bottom: 240px;
+}
+
+/* The running total stays in thumb reach while choosing (DESIGN 10.5). */
+.sticky-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-2);
+  z-index: 900;
+}
+
+.sticky-footer .details div {
+  min-height: 0;
+  border-top: none;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.stepper .btn {
+  min-width: var(--touch-min);
+  font-size: var(--font-h2);
+}
+
+.stepper span {
+  min-width: 64px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.day-chip {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.day-chip.selected {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.row-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.row-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.row-fields > .field {
+  flex: 1 1 140px;
+}
+
+.row-fields > .btn {
+  width: auto;
+}
