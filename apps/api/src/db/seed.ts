@@ -6,6 +6,9 @@
  * Safe to run any number of times: every row has a fixed ID and is inserted or updated.
  */
 import type { PoolClient } from 'pg';
+import { config } from '../config';
+import { hashSecret } from '../identity/secrets';
+import { createLocalEncryptor, type Encryptor } from '../lib/crypto';
 import { one, q } from './tx';
 
 export const SEED = {
@@ -93,7 +96,29 @@ export interface SeedSummary {
   slotTemplates: number;
 }
 
-export async function seed(tx: PoolClient): Promise<SeedSummary> {
+/**
+ * Demo sign-ins for the web admin (AUTH-7). Development only: never load the seed into a
+ * real deployment. The admin's authenticator secret can be typed into any TOTP app.
+ */
+export const DEMO_LOGINS = {
+  admin: {
+    email: 'admin@setorsampah.test',
+    password: 'admin-demo-2026!',
+    totpSecret: 'JBSWY3DPEHPK3PXP',
+  },
+  operator: { email: 'operator@setorsampah.test', password: 'operator-demo-2026!' },
+} as const;
+
+export interface SeedDeps {
+  pinPepper: string;
+  encryptor: Encryptor;
+}
+
+function defaultDeps(): SeedDeps {
+  return { pinPepper: config.pinPepper, encryptor: createLocalEncryptor(config.encryptionKey) };
+}
+
+export async function seed(tx: PoolClient, deps: SeedDeps = defaultDeps()): Promise<SeedSummary> {
   const { users } = SEED;
 
   await q(
@@ -128,10 +153,24 @@ export async function seed(tx: PoolClient): Promise<SeedSummary> {
     );
   }
 
+  // The demo depositor signs in by phone; on first sign-in the app asks for a new PIN.
+  await q(tx, 'UPDATE users SET is_depositor = true WHERE id = $1', [users.depositor]);
+
+  await q(tx, 'UPDATE users SET email = $2, password_hash = $3 WHERE id = $1', [
+    users.admin,
+    DEMO_LOGINS.admin.email,
+    await hashSecret(DEMO_LOGINS.admin.password, deps.pinPepper),
+  ]);
+  await q(tx, 'UPDATE users SET email = $2, password_hash = $3 WHERE id = $1', [
+    users.operator,
+    DEMO_LOGINS.operator.email,
+    await hashSecret(DEMO_LOGINS.operator.password, deps.pinPepper),
+  ]);
   await q(
     tx,
-    `INSERT INTO platform_admins (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
-    [users.admin],
+    `INSERT INTO platform_admins (user_id, totp_secret_ciphertext) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET totp_secret_ciphertext = EXCLUDED.totp_secret_ciphertext`,
+    [users.admin, deps.encryptor.encrypt(DEMO_LOGINS.admin.totpSecret)],
   );
 
   const memberships: Array<[string, string, 'operator' | 'collector']> = [

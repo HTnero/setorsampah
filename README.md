@@ -29,6 +29,19 @@ To stop everything (data is kept):
 powershell -ExecutionPolicy Bypass -File scripts\down.ps1
 ```
 
+## Demo accounts (development only)
+
+`scripts\verify.ps1` loads demo data (`npm run seed`). Sign-in codes (OTPs) are not really sent: open http://localhost:8025 to read them.
+
+| Who            | How to sign in                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Depositor      | Phone `0812 0000 0003` in the app, then the code from http://localhost:8025. The first time, the app asks you to choose a PIN                    |
+| Collector      | Phone `0812 0000 0002`, as above                                                                                                                 |
+| Operator       | Phone `0812 0000 0001` in the app, or `operator@setorsampah.test` / `operator-demo-2026!` in the web admin                                       |
+| Platform admin | `admin@setorsampah.test` / `admin-demo-2026!` in the web admin, plus a code from any authenticator app set up with the secret `JBSWY3DPEHPK3PXP` |
+
+These passwords and secrets are public. Never load the demo data into a real deployment.
+
 ## Layout
 
 | Folder              | Contents                                          |

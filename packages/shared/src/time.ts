@@ -99,3 +99,17 @@ export function formatWindow(
   const zone = options.withZone ? ` ${TIME_ZONE_LABEL[tz]}` : '';
   return `${day}, ${s.getUTCDate()} ${month} · ${hours(s)}–${hours(e)}${zone}`;
 }
+
+/** Age in whole years on a given local date (both YYYY-MM-DD). */
+export function ageOn(dateOfBirth: string, today: string): number {
+  const [birthYear, birthMonth, birthDay] = parseDate(dateOfBirth);
+  const [year, month, day] = parseDate(today);
+  let age = year - birthYear;
+  if (month < birthMonth || (month === birthMonth && day < birthDay)) age -= 1;
+  return age;
+}
+
+/** Under 18 on the given local date (PRD 3.1: a minor needs a guardian). */
+export function isMinor(dateOfBirth: string, today: string): boolean {
+  return ageOn(dateOfBirth, today) < 18;
+}

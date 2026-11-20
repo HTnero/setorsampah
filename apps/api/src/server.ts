@@ -1,13 +1,27 @@
 import { buildApp } from './app';
 import { config } from './config';
 import { createPool } from './db/pool';
+import { createLocalEncryptor } from './lib/crypto';
 import { loggerOptions } from './logger';
+import { httpSender } from './notify/messages';
 
 const pool = createPool();
 
 const app = buildApp({
   logger: loggerOptions(process.env.SERVICE_NAME ?? 'api'),
   version: config.version,
+  services: {
+    pool,
+    sender: httpSender(config.notifyBaseUrl),
+    encryptor: createLocalEncryptor(config.encryptionKey),
+    clock: () => new Date(),
+    settings: {
+      authSecret: config.authSecret,
+      pinPepper: config.pinPepper,
+      cookieSecure: config.cookieSecure,
+      publicBaseUrl: config.publicBaseUrl,
+    },
+  },
   checks: {
     database: async () => {
       await pool.query('SELECT 1');

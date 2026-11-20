@@ -5,6 +5,9 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { apiError } from '@setorsampah/shared';
+import { registerAuth } from './http/auth';
+import type { Services } from './http/services';
+import { identityRoutes } from './identity/routes';
 import { AppError } from './lib/errors';
 
 export type HealthCheck = () => Promise<void>;
@@ -15,6 +18,8 @@ export interface AppOptions {
   logger?: FastifyServerOptions['logger'];
   version?: string;
   checkTimeoutMs?: number;
+  /** Database, messaging and clock. Without them only /healthz and /v1/meta exist. */
+  services?: Services;
 }
 
 function withTimeout(check: HealthCheck, ms: number): Promise<void> {
@@ -70,6 +75,11 @@ export function buildApp(options: AppOptions): FastifyInstance {
     version,
     time: new Date().toISOString(),
   }));
+
+  if (options.services) {
+    registerAuth(app, options.services);
+    identityRoutes(app, options.services);
+  }
 
   app.setNotFoundHandler((request, reply) => {
     reply

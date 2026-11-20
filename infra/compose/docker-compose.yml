@@ -27,6 +27,9 @@ x-node-env: &node-env
   S3_SECRET_KEY: ${S3_SECRET_KEY:-devsecretkey}
   S3_BUCKET: ${S3_BUCKET:-setorsampah-photos}
   NOTIFY_BASE_URL: http://notify-sink:8025
+  AUTH_SECRET: ${AUTH_SECRET:-dev-only-auth-secret-change-in-production}
+  PIN_PEPPER: ${PIN_PEPPER:-dev-only-pin-pepper-change-in-production}
+  PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
 
 x-node: &node
   image: node:22-bookworm-slim

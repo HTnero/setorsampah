@@ -209,3 +209,31 @@ Started 2026-11-20 10:24 WIB, after the phase 0 push (`origin/main` at `8db14c5`
 ---
 
 **Phase 1 complete:** 2026-11-20 11:03 WIB. Migrations run cleanly from empty (the test database is rebuilt on every run), the PRD 8.4 example and the ledger invariants pass as tests, and the seed data loads. Waiting for review before phase 2.
+
+---
+
+## Phase 2: Identity and accounts
+
+Started 2026-11-20 11:08 WIB, after the phase 1 push (`origin/main` at `1c8724a`). Phase 2 is verified in two runs: **run A** covers the API (stages 2.1 to 2.7) with every PRD 8.1 criterion as a test; **run B** covers the app screens (stage 2.8).
+
+**Checked before run A**, in Claude's workspace:
+
+- Migration 0004 applies after 0001 to 0003 on PostgreSQL 16, and its new rules hold: one open PIN reset per user, OTP purposes, lower-case staff emails.
+- All 67 SQL statements in the new identity code, and the new seed statements, prepare against the schema, so every table and column they name exists.
+- The authenticator-code implementation matches the RFC 6238 test vectors. The phone, PIN and age rules give the expected answers.
+
+### Stages 2.1 to 2.7: Identity API
+
+- Started: 2026-11-20 11:08 WIB · Finished: 2026-11-20 11:30 WIB
+- Goal: AUTH-1 to AUTH-13, D-2, D-11; PRD 4.1, 7.3, 8.1
+- Changes: `db/migrations/0004_identity.sql`; `apps/api/src/identity/` (OTP, PIN, sessions, users, TOTP, routes and tests); `apps/api/src/http/` (cookie and CSRF handling, validation, services); `apps/api/src/notify/messages.ts`; `packages/shared/src/identity.ts` (phone numbers, PIN rules) and `ageOn`/`isMinor` in `time.ts`; the guardian-consent cleanup job; demo sign-ins in the seed; `README.md`
+- Verification: Run `20261120-112327` (116 s, all 17 steps passed, first attempt): API tests 100 of 100 passed, including `8.1-registration-login-pin.test.ts` 7 of 7 (one test per PRD 8.1 criterion), `otp-sessions.test.ts` 11 of 11, `accounts.test.ts` 12 of 12 and the RFC 6238 vectors in `totp.test.ts`; shared tests 24 of 24, including `identity.test.ts` 7 of 7. Migration 0004 applied in the running stack; seed and the 7 smoke checks passed
+- Decisions and issues:
+  - **Sign-in steps.** An OTP, once verified, gives a single-use proof, valid for 10 minutes. The next step presents it: register, enter the PIN on a new device, set a first PIN, or reset the PIN. A wrong PIN doesn't use the proof up, so the person can retry within those 10 minutes.
+  - **Trusted devices.** A device is trusted once the PIN has been entered on it. After that, an OTP alone signs in (AUTH-1).
+  - **First PIN.** Staff created by an operator, and the demo accounts, have no PIN yet, so their first sign-in asks for one (D-11).
+  - **PIN hashing** uses Argon2id from `@node-rs/argon2`, which ships prebuilt binaries, so nothing is compiled in the container. The pepper is applied as an HMAC before hashing.
+  - **Web sessions.** Staff sign in to the web admin by email and password. Platform admins also need an authenticator code (AUTH-7). Web sessions last 12 hours; PWA sessions last 30 days of inactivity.
+  - **Collector photos.** The API requires a photo key when an operator creates a collector (AUTH-9). The photo upload itself arrives with the storage work in stage 4.5, and the collector-management screen in phase 4. Until then, operators create collectors through the API.
+  - **Messages.** Guardian-consent and phone-change messages are sent straight away, like OTPs. The general notification outbox is phase 6.
+- Commit: the commit titled "Stages 2.1 to 2.7: Identity API"

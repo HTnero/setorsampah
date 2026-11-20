@@ -20,7 +20,17 @@ export const config = {
   appDbUser: process.env.APP_DB_USER ?? 'setorsampah_app',
   appDbPassword: process.env.APP_DB_PASSWORD ?? 'setorsampah_app_dev',
   /** 32 random bytes, base64. Development only; production uses a cloud KMS (stage 7.5). */
-  encryptionKey: process.env.DEV_ENCRYPTION_KEY ?? '',
+  encryptionKey: process.env.DEV_ENCRYPTION_KEY ?? 'rZkrBmMSz4AMrKk5ebZcJQ2M0xeah2WZ7w16D4C4B7g=',
+  /** Secret for hashing OTP codes, proofs and guardian links. Development default only. */
+  authSecret: process.env.AUTH_SECRET ?? 'dev-only-auth-secret-change-in-production',
+  /** Mixed into every PIN and password before hashing (DESIGN 8.1). Development default only. */
+  pinPepper: process.env.PIN_PEPPER ?? 'dev-only-pin-pepper-change-in-production',
+  /** Send the session cookie over HTTPS only. Off for local development over http. */
+  cookieSecure: process.env.COOKIE_SECURE === 'true',
+  /** Where the PWA is served; used in links sent by WhatsApp. */
+  publicBaseUrl: process.env.PUBLIC_BASE_URL ?? 'http://localhost:5173',
+  /** WhatsApp and SMS provider; the notify-sink mock in development. */
+  notifyBaseUrl: process.env.NOTIFY_BASE_URL ?? 'http://localhost:8025',
   logLevel: process.env.LOG_LEVEL ?? 'info',
   storageHealthUrl: process.env.STORAGE_HEALTH_URL ?? 'http://localhost:9333/cluster/status',
   version: process.env.APP_VERSION ?? '0.0.0-dev',
