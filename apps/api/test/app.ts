@@ -82,10 +82,16 @@ export class Client {
     return this.cookies.has('ss_session');
   }
 
-  async call(method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown): Promise<Response> {
+  async call(
+    method: 'GET' | 'POST' | 'PUT',
+    url: string,
+    body?: unknown,
+    extraHeaders: Record<string, string> = {},
+  ): Promise<Response> {
     const headers: Record<string, string> = {
       'x-requested-with': 'setorsampah',
       'x-device-id': this.deviceId,
+      ...extraHeaders,
     };
     if (this.cookies.size > 0) {
       headers.cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
@@ -124,6 +130,11 @@ export class Client {
 
   put(url: string, body?: unknown): Promise<Response> {
     return this.call('PUT', url, body);
+  }
+
+  /** A write with an Idempotency-Key, as the app sends for bookings (DESIGN 7.1). */
+  postOnce(url: string, body: unknown, key: string = randomUUID()): Promise<Response> {
+    return this.call('POST', url, body, { 'idempotency-key': key });
   }
 }
 

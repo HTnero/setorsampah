@@ -7,6 +7,9 @@ import Fastify, {
 import { apiError } from '@setorsampah/shared';
 import { registerAuth } from './http/auth';
 import type { Services } from './http/services';
+import { bookingRoutes } from './booking/routes';
+import { adminCatalogRoutes } from './catalog/admin-routes';
+import { settingsRoutes } from './catalog/settings-routes';
 import { identityRoutes } from './identity/routes';
 import { AppError } from './lib/errors';
 
@@ -79,6 +82,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
   if (options.services) {
     registerAuth(app, options.services);
     identityRoutes(app, options.services);
+    adminCatalogRoutes(app, options.services);
+    settingsRoutes(app, options.services);
+    bookingRoutes(app, options.services);
   }
 
   app.setNotFoundHandler((request, reply) => {

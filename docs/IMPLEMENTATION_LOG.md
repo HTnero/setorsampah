@@ -263,3 +263,41 @@ Started 2026-11-20 11:08 WIB, after the phase 1 push (`origin/main` at `1c8724a`
 ---
 
 **Phase 2 complete:** 2026-11-20 11:55 WIB. Every PRD 8.1 acceptance criterion passes as an API test (`8.1-registration-login-pin.test.ts`), and every sign-in and account step has a screen. Waiting for review before phase 3.
+
+---
+
+## Phase 3: Bank sampah setup and booking
+
+Started 2026-11-20 12:03 WIB, after review of phase 2. Like phase 2, it is verified in two runs: **run A** covers the API (stages 3.1 to 3.5 and 3.7) with every PRD 8.2 criterion as a test; **run B** covers the screens (stage 3.6 and the settings screens).
+
+### Stages 3.1 to 3.5 and 3.7: Bank sampah, settings, windows and booking API
+
+- Started: 2026-11-20 12:03 WIB · Finished: 2026-11-20 12:37 WIB
+- Goal: ADM-1, PRICE-1 to PRICE-7, OPS-4, SLOT-1 to SLOT-4, AREA-1 to AREA-4 (and the AREA-5 registration), BOOK-1 to BOOK-8; PRD 8.2
+- Changes:
+  - `db/migrations/0005_booking.sql`: one closure per date or window, outbox indexes, `bank_sampah.hub_address`
+  - `apps/api/src/catalog/`: admin endpoints for bank sampah, operators and the catalogue (`admin-routes.ts`); operator settings, prices, timetable, window capacity and closures (`settings-routes.ts`); prices in effect at a time (`prices.ts`)
+  - `apps/api/src/booking/`: address, coverage, interest, prices, windows, booking, history, cancel and the collector's list (`routes.ts`); routing (`routing.ts`); cancelling and the views for each role (`pickups.ts`)
+  - `apps/api/src/scheduling/windows.ts`: window generation and window states; the hourly `generate-windows` job
+  - `apps/api/src/notify/outbox.ts`, `apps/api/src/lib/geo.ts`
+  - the seed creates the demo windows and a hub address; account deletion also removes interest registrations
+  - tests: `8.2-booking.test.ts` (one per PRD 8.2 criterion), `booking.test.ts`, `settings.test.ts`, `admin.test.ts`, `windows.test.ts`; helpers in `test/booking.ts`
+- Checked before the run, in Claude's workspace: migration 0005 applies after 0001 to 0004, and all 98 SQL statements in the new and changed files prepare against the schema (with PostGIS functions stubbed, as PostGIS isn't installed there).
+- Verification:
+  - Run `20261120-121701`: test step failed, 130 of 145. All 15 failures were one bug in a test helper, which stored phone numbers as `0812…` instead of `+62812…`.
+  - Run `20261120-122359`: test step failed, 144 of 145. The price-drop notice missed a booking made in the same instant as the price change, because it counted the new price as the price at booking time. It now leaves the new price row out of that lookup.
+  - Run `20261120-122831` (143 s, all 17 steps passed): tests 186 of 186 (24 shared, 145 API, 17 web), including `8.2-booking.test.ts` 7 of 7; the worker started with the `generate-windows` job; seed and the 7 smoke checks passed.
+- Decisions and issues:
+  - **Window generation** runs hourly instead of daily at 00:30 in each time zone (DESIGN 5.8). Creating windows is idempotent, so one hourly run covers WIB, WITA and WIT, and a new or reactivated bank sampah gets its windows within the hour. Saving the timetable also creates any missing windows at once. Windows that already exist keep their capacity and bookings when the timetable changes.
+  - **Windows are exactly 2 hours** (SLOT-1) and may not overlap on the same day.
+  - **Routing (AREA-3).** The windows offered for a date come from the nearest covering bank sampah with an open window that day. A booking is accepted for a window of any active bank sampah whose area covers the address, so a window filling up between viewing and booking doesn't cause a misleading "outside area" error.
+  - **Closures (SLOT-3).** Bookings not yet started (Requested, Assigned) are cancelled and their depositors notified; pickups already under way are left for the operator, and the response says how many. A date can be closed in advance; its windows are created closed. Reopening a closure isn't built yet.
+  - **Price-drop notices (PRICE-6)** are written in the same transaction as the new price, not by a separate job. Only bookings whose window ends after the new price takes effect are affected, since the price applies at weighing (PRICE-4).
+  - **A category that stops being accepted** doesn't cancel open bookings. Their depositors are notified instead, because the collector won't take it.
+  - **Notifications** are written to `notifications_outbox`, but nothing sends them until phase 6. WhatsApp is used for the templates DESIGN 9 lists (including price drop); the rest wait for push.
+  - **Idempotency keys** are required for booking now. The other writes get them in stage 7.3.
+  - **Booking photos** (BOOK-1, up to 3) arrive with photo storage in stage 4.5.
+  - **The collector's pickup list** (`GET /v1/collector/pickups`) was built now for the PRD 8.2 check that it never contains the code. It is built field by field, and the test checks every key and value. The rest of the collector app is phase 4.
+  - **Operators are created by admins** with a web password of at least 12 characters, and optionally a phone number for the PWA (PIN set at first sign-in, D-11).
+  - **Price limits per category (PRICE-10, P1)** are enforced when an admin sets them; none are set by default.
+- Commit: the commit titled "Stages 3.1 to 3.5 and 3.7: Bank sampah, settings, windows and booking API"

@@ -1,6 +1,7 @@
 import { q, withTransaction } from '../db/tx';
 import { anonymizeUser } from '../identity/users';
 import { reconcileLedger } from '../ledger/reconcile';
+import { generateWindows } from '../scheduling/windows';
 import { dailyAt, type Job } from './scheduler';
 
 /** Ledger reconciliation, daily from 00:30 WIB (PRD 9, DESIGN 5.8). */
@@ -43,5 +44,23 @@ export const guardianConsentCleanupJob: Job = {
   },
 };
 
-/** Every job the worker runs. Phases 3 to 6 add the rest of DESIGN 5.8. */
-export const ALL_JOBS: readonly Job[] = [reconcileLedgerJob, guardianConsentCleanupJob];
+/**
+ * Windows for today and the next 7 days (SLOT-2). It runs every hour rather than once a
+ * day at 00:30 in each time zone: creating windows is idempotent, so one hourly run
+ * covers WIB, WITA and WIT alike, and a new or reactivated bank sampah gets its windows
+ * within the hour.
+ */
+export const windowGenerationJob: Job = {
+  name: 'generate-windows',
+  runKey: (now) => now.toISOString().slice(0, 13),
+  async run({ pool, now }) {
+    return { created: await generateWindows(pool, now) };
+  },
+};
+
+/** Every job the worker runs. Phases 4 to 6 add the rest of DESIGN 5.8. */
+export const ALL_JOBS: readonly Job[] = [
+  reconcileLedgerJob,
+  guardianConsentCleanupJob,
+  windowGenerationJob,
+];

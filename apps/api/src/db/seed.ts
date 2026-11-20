@@ -9,6 +9,7 @@ import type { PoolClient } from 'pg';
 import { config } from '../config';
 import { hashSecret } from '../identity/secrets';
 import { createLocalEncryptor, type Encryptor } from '../lib/crypto';
+import { generateWindows } from '../scheduling/windows';
 import { one, q } from './tx';
 
 export const SEED = {
@@ -124,15 +125,16 @@ export async function seed(tx: PoolClient, deps: SeedDeps = defaultDeps()): Prom
   await q(
     tx,
     `INSERT INTO bank_sampah (id, name, hub, service_area, tz, min_weight_hg, pickup_fee,
-                              min_payout, payout_methods, payout_note)
+                              min_payout, payout_methods, payout_note, hub_address)
      VALUES ($1, 'Bank Sampah Contoh RW 05', ST_GeogFromText($2), ST_GeogFromText($3),
              'Asia/Jakarta', 30, 2000, 10000, ARRAY['cash', 'ewallet'],
-             'Pencairan tunai di posko Senin-Sabtu 09.00-15.00. Transfer e-wallet tanpa biaya.')
+             'Pencairan tunai di posko Senin-Sabtu 09.00-15.00. Transfer e-wallet tanpa biaya.',
+             'Posko RW 05, Jl. Contoh Raya No. 5, Grogol Petamburan')
      ON CONFLICT (id) DO UPDATE SET
        name = EXCLUDED.name, hub = EXCLUDED.hub, service_area = EXCLUDED.service_area,
        tz = EXCLUDED.tz, min_weight_hg = EXCLUDED.min_weight_hg, pickup_fee = EXCLUDED.pickup_fee,
        min_payout = EXCLUDED.min_payout, payout_methods = EXCLUDED.payout_methods,
-       payout_note = EXCLUDED.payout_note, updated_at = now()`,
+       payout_note = EXCLUDED.payout_note, hub_address = EXCLUDED.hub_address, updated_at = now()`,
     [SEED.bankSampahId, HUB, SERVICE_AREA],
   );
 
@@ -240,6 +242,9 @@ export async function seed(tx: PoolClient, deps: SeedDeps = defaultDeps()): Prom
       );
     }
   }
+
+  // Windows for today and the next 7 days, so the demo can be booked straight away (SLOT-2).
+  await generateWindows(tx, new Date(), SEED.bankSampahId);
 
   const counts = one(
     (

@@ -119,6 +119,11 @@ export async function describeMe(db: Db, user: UserRow, mode: SessionRole, now: 
  */
 export async function anonymizeUser(db: Db, userId: string, now: Date): Promise<void> {
   await q(db, 'DELETE FROM addresses WHERE depositor_id = $1', [userId]);
+  await q(
+    db,
+    'DELETE FROM interest_registrations WHERE phone = (SELECT phone FROM users WHERE id = $1)',
+    [userId],
+  );
   await q(db, 'DELETE FROM guardians WHERE depositor_id = $1', [userId]);
   await q(db, 'DELETE FROM payout_accounts WHERE depositor_id = $1', [userId]);
   await q(db, 'UPDATE staff_memberships SET active = false WHERE user_id = $1', [userId]);
