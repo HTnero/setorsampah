@@ -5,6 +5,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { apiError } from '@setorsampah/shared';
+import { AppError } from './lib/errors';
 
 export type HealthCheck = () => Promise<void>;
 
@@ -77,6 +78,12 @@ export function buildApp(options: AppOptions): FastifyInstance {
   });
 
   app.setErrorHandler<FastifyError>((error, request, reply) => {
+    if (error instanceof AppError) {
+      if (error.statusCode >= 500) request.log.error({ err: error }, 'request failed');
+      return reply
+        .code(error.statusCode)
+        .send(apiError(error.code, error.messageKey, error.details));
+    }
     const status =
       error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500
         ? error.statusCode

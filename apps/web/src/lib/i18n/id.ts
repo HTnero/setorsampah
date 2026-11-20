@@ -19,6 +19,13 @@ export const id = {
   'error.internal': 'Terjadi kendala. Coba lagi.',
   'error.validation_failed': 'Isian belum lengkap atau tidak sesuai.',
   'error.request_failed': 'Permintaan tidak dapat diproses.',
+  'error.forbidden': 'Anda tidak punya akses untuk tindakan ini.',
+  'ledger.account_not_found': 'Saldo tidak ditemukan.',
+  'ledger.insufficient_balance': 'Saldo tidak cukup.',
+  'ledger.owed_outstanding':
+    'Pencairan belum bisa diajukan karena masih ada kewajiban dari sengketa. Hubungi bank sampah.',
+  'ledger.invalid_amount': 'Jumlah tidak valid.',
+  'ledger.reason_required': 'Alasan wajib diisi.',
 } as const;
 
 export type MessageKey = keyof typeof id;
