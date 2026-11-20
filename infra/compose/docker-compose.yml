@@ -11,7 +11,16 @@ x-node-env: &node-env
   NPM_CONFIG_FUND: 'false'
   NPM_CONFIG_AUDIT: 'false'
   LOG_LEVEL: ${LOG_LEVEL:-info}
-  DATABASE_URL: postgres://${POSTGRES_USER:-setorsampah}:${POSTGRES_PASSWORD:-setorsampah_dev}@postgres:5432/${POSTGRES_DB:-setorsampah}
+  # The app connects with a restricted role (no UPDATE/DELETE on append-only tables);
+  # migrations run as the database owner, which also creates that role (stage 1.2).
+  APP_DB_USER: ${APP_DB_USER:-setorsampah_app}
+  APP_DB_PASSWORD: ${APP_DB_PASSWORD:-setorsampah_app_dev}
+  DATABASE_URL: postgres://${APP_DB_USER:-setorsampah_app}:${APP_DB_PASSWORD:-setorsampah_app_dev}@postgres:5432/${POSTGRES_DB:-setorsampah}
+  MIGRATE_DATABASE_URL: postgres://${POSTGRES_USER:-setorsampah}:${POSTGRES_PASSWORD:-setorsampah_dev}@postgres:5432/${POSTGRES_DB:-setorsampah}
+  # API tests create their own database (setorsampah_test) on the same server.
+  TEST_DATABASE_ADMIN_URL: postgres://${POSTGRES_USER:-setorsampah}:${POSTGRES_PASSWORD:-setorsampah_dev}@postgres:5432/postgres
+  # Development key for data encrypted at rest. Never use this key outside development.
+  DEV_ENCRYPTION_KEY: ${DEV_ENCRYPTION_KEY:-rZkrBmMSz4AMrKk5ebZcJQ2M0xeah2WZ7w16D4C4B7g=}
   STORAGE_HEALTH_URL: http://storage:9333/cluster/status
   S3_ENDPOINT: http://storage:8333
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:-devaccesskey}
