@@ -237,3 +237,29 @@ Started 2026-11-20 11:08 WIB, after the phase 1 push (`origin/main` at `1c8724a`
   - **Collector photos.** The API requires a photo key when an operator creates a collector (AUTH-9). The photo upload itself arrives with the storage work in stage 4.5, and the collector-management screen in phase 4. Until then, operators create collectors through the API.
   - **Messages.** Guardian-consent and phone-change messages are sent straight away, like OTPs. The general notification outbox is phase 6.
 - Commit: the commit titled "Stages 2.1 to 2.7: Identity API"
+
+### Stage 2.8: App screens for sign-in and accounts
+
+- Started: 2026-11-20 11:32 WIB · Finished: 2026-11-20 11:55 WIB
+- Goal: PRD 4.1, 8.1, PWA-3; AUTH-1 to AUTH-12 in the app; DESIGN 10.1, 10.2, 10.6, 10.7
+- Changes, all in `apps/web`:
+  - `src/lib/`: API client with CSRF header and device ID (`api.ts`), session and sign-in state (`session.svelte.ts`), error text (`errors.ts`), return-after-sign-in rules (`nav.ts`), mode names, types
+  - components: PIN pad, new PIN with confirmation, code field, resend countdown
+  - routes: `/masuk` (phone, code, PIN, first PIN, forgotten PIN), `/daftar`, `/mode`, `/` (home per mode), `/akun` (name, phone change, deletion), `/wali/[token]`, `/operator/reset-pin`, `/admin/masuk`, `/admin`, `/syarat`, `/privasi`
+  - the root layout's sign-in guard and offline banner; Bahasa Indonesia text for every screen and every identity API error in `i18n/id.ts`; shared styles in `app.css`
+  - unit tests `nav.test.ts` and `errors.test.ts`; `vitest` and `@setorsampah/shared` added to the web package
+  - `README.md`: where to try the screens
+- Checked before the run, in Claude's workspace: the TypeScript helpers type-check under strict settings, and the 17 web unit tests pass with a small test harness. Svelte tools aren't available there, so the screens were first checked in this run.
+- Verification: Run `20261120-114423` (119 s, all 17 steps passed, first attempt): `svelte-check` 0 errors and 0 warnings with `--fail-on-warnings`; tests 141 of 141 (24 shared, 100 API, 17 web); web build 90.0 KB compressed of the 300 KB first-load budget (53 files); seed and the 7 smoke checks passed. Prettier reformatted 6 of the new files in the format step.
+- Decisions and issues:
+  - **Errors** are shown from the API's `message_key`, with the numbers in `details` where the API sends them: tries left, how long to wait for a new code, until when the PIN is locked (in WIB).
+  - **The sign-in proof** stays in memory only. A reload during sign-in starts again from the phone number.
+  - **Offline.** The last `/v1/me` answer is kept in local storage, without anything secret, so the app opens offline.
+  - **Session expired** (DESIGN 10.7): a page that needs a session sends the person to sign in with `?lanjut=` and back afterwards. Only pages of this app are accepted as a return path.
+  - **Device ID** is a random UUID v4 made with `crypto.getRandomValues`. `crypto.randomUUID` isn't available over plain http on a LAN, which is how the app is tested on a phone.
+  - **Not built yet.** Booking, balance and the collector's list are shown as "Segera hadir" until phases 3 to 5. The admin menus arrive with phases 3 to 7, suspension buttons with the user pages (ADM-2), and the collector-management screen in phase 4. The terms and privacy pages are summaries marked as awaiting legal review (PRD open question 1).
+- Commit: the commit titled "Stage 2.8: App screens for sign-in and accounts"
+
+---
+
+**Phase 2 complete:** 2026-11-20 11:55 WIB. Every PRD 8.1 acceptance criterion passes as an API test (`8.1-registration-login-pin.test.ts`), and every sign-in and account step has a screen. Waiting for review before phase 3.

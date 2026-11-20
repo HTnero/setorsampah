@@ -33,6 +33,8 @@ powershell -ExecutionPolicy Bypass -File scripts\down.ps1
 
 `scripts\verify.ps1` loads demo data (`npm run seed`). Sign-in codes (OTPs) are not really sent: open http://localhost:8025 to read them.
 
+The app is at http://localhost:5173/masuk (phone sign-in) and http://localhost:5173/admin/masuk (web admin). A new phone number goes through registration; a date of birth under 18 asks for a guardian, whose consent link also appears at http://localhost:8025.
+
 | Who            | How to sign in                                                                                                                                   |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Depositor      | Phone `0812 0000 0003` in the app, then the code from http://localhost:8025. The first time, the app asks you to choose a PIN                    |

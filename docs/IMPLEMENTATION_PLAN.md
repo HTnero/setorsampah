@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.2; phases 0 and 1 complete, phase 2 next (see `docs/IMPLEMENTATION_LOG.md`) |
+| **Status** | v0.2; phases 0 to 2 complete, phase 3 next (see `docs/IMPLEMENTATION_LOG.md`) |
 | **Date** | 13 November 2026 |
 | **Based on** | `docs/PRD.md` v0.2 and `docs/DESIGN.md` v0.1 (including decisions D-1 to D-17) |
 | **Scope** | First release (all P0 requirements). P1 items are listed in section 9 |
