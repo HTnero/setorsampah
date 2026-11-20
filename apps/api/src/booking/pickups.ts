@@ -209,6 +209,7 @@ export async function depositorPickupView(db: Db, encryptor: Encryptor, pickup: 
     estimateGross: pickup.estimate_gross,
     gross: pickup.gross,
     net: pickup.net,
+    attempt: pickup.attempt,
     // The code is shown only while it can still be used (BOOK-6).
     code: open ? encryptor.decrypt(pickup.code_ciphertext) : null,
     collector:

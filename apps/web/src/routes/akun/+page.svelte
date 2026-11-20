@@ -7,6 +7,7 @@
   import { t } from '$lib/i18n';
   import { modeName } from '$lib/modes';
   import { forgetAllCodes } from '$lib/codes';
+  import { collector, forgetCollector, sync } from '$lib/collector/queue.svelte';
   import { logout, session, signedIn, signedOut, takeNotice } from '$lib/session.svelte';
   import type { Me } from '$lib/types';
 
@@ -48,6 +49,14 @@
   }
 
   async function signOut(): Promise<void> {
+    if (session.me?.mode === 'collector') {
+      await sync();
+      if (collector.pending + collector.photosPending > 0) {
+        error = t('collector.logout_blocked', { n: collector.pending + collector.photosPending });
+        return;
+      }
+      await forgetCollector();
+    }
     busy = true;
     await logout();
     forgetAllCodes();

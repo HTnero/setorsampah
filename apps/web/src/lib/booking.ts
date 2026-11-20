@@ -107,6 +107,7 @@ export interface Pickup {
   code: string | null;
   collector: { name: string; photoKey: string | null } | null;
   canCancel: boolean;
+  attempt: number;
   cancelReason: string | null;
   cancelledByRole: string | null;
   createdAt: string;

@@ -6,7 +6,8 @@
    */
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
-  import { api, ApiError, uuid4 } from '$lib/api';
+  import { api, ApiError, deviceId, uuid4 } from '$lib/api';
+  import { compressPhoto, uploadPhoto } from '$lib/photo';
   import {
     dayChip,
     estimate,
@@ -40,6 +41,14 @@
   let error = $state<string | null>(null);
   let notice = $state<string | null>(null);
   let bookingKey = $state(uuid4());
+  let photos = $state<Array<{ clientId: string; blob: Blob }>>([]);
+
+  async function addPhoto(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (file && photos.length < 3)
+      photos = [...photos, { clientId: uuid4(), blob: await compressPhoto(file) }];
+  }
 
   const guardianPending = $derived(session.me?.status === 'pending_guardian_consent');
 
@@ -112,10 +121,12 @@
           windowId,
           items: chosen.map((item) => ({ categoryId: item.id, estimatedHg: item.hg })),
           note: note.trim() || undefined,
+          photoClientIds: photos.map((p) => p.clientId),
         },
         { idempotencyKey: bookingKey },
       );
       if (pickup.code) rememberCode(pickup.id, pickup.code);
+      for (const photo of photos) await uploadPhoto(photo.clientId, photo.blob, deviceId());
       await goto(`/penjemputan/${pickup.id}?baru=1`, { replaceState: true });
     } catch (err) {
       // A new attempt after a refusal is a new request.
@@ -269,6 +280,17 @@
         <label for="note">{t('booking.note_label')}</label>
         <textarea id="note" maxlength="200" rows="3" bind:value={note}></textarea>
         <span class="hint">{t('booking.note_hint', { n: 200 - note.length })}</span>
+      </div>
+      <div class="field">
+        <label for="booking-photo">{t('booking.photos_label', { n: photos.length })}</label>
+        <input
+          id="booking-photo"
+          type="file"
+          accept="image/*"
+          disabled={photos.length >= 3}
+          onchange={addPhoto}
+        />
+        <span class="hint">{t('booking.photos_hint')}</span>
       </div>
     {/if}
 

@@ -33,6 +33,13 @@ export const config = {
   notifyBaseUrl: process.env.NOTIFY_BASE_URL ?? 'http://localhost:8025',
   logLevel: process.env.LOG_LEVEL ?? 'info',
   storageHealthUrl: process.env.STORAGE_HEALTH_URL ?? 'http://localhost:9333/cluster/status',
+  /** S3-compatible photo storage (SeaweedFS in development). */
+  s3: {
+    endpoint: process.env.S3_ENDPOINT ?? 'http://localhost:8333',
+    bucket: process.env.S3_BUCKET ?? 'setorsampah-photos',
+    accessKey: process.env.S3_ACCESS_KEY ?? 'devaccesskey',
+    secretKey: process.env.S3_SECRET_KEY ?? 'devsecretkey',
+  },
   version: process.env.APP_VERSION ?? '0.0.0-dev',
   workerHeartbeatFile: process.env.WORKER_HEARTBEAT_FILE ?? '/tmp/worker-heartbeat',
   workerIntervalMs: int('WORKER_INTERVAL_MS', 30_000),

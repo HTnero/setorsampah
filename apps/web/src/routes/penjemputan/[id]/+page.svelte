@@ -11,7 +11,7 @@
   import { formatKg, formatRupiah, STATUS, windowLabel, type Pickup } from '$lib/booking';
   import { forgetCode, rememberCode, rememberedCode } from '$lib/codes';
   import { errorText } from '$lib/errors';
-  import { t } from '$lib/i18n';
+  import { t, type MessageKey } from '$lib/i18n';
 
   let pickup = $state<Pickup | null>(null);
   let offlineCode = $state<string | null>(null);
@@ -58,6 +58,56 @@
   }
 
   const code = $derived(pickup?.code ?? offlineCode);
+
+  // --- Confirming or rejecting the weighing (WEIGH-5, WEIGH-9, PRICE-9) ---
+  const REJECT_REASONS: Array<{ value: string; label: MessageKey }> = [
+    { value: 'weight_wrong', label: 'confirm.reason_weight' },
+    { value: 'category_wrong', label: 'confirm.reason_category' },
+    { value: 'price_wrong', label: 'confirm.reason_price' },
+    { value: 'other', label: 'confirm.reason_other' },
+  ];
+  let rejecting = $state(false);
+  let rejectReason = $state('weight_wrong');
+  let rejectNote = $state('');
+
+  async function confirmWeighing(): Promise<void> {
+    if (!pickup) return;
+    busy = true;
+    error = null;
+    try {
+      await api('POST', `/v1/pickups/${pickup.id}/confirm`, { version: pickup.version });
+      forgetCode(pickup.id);
+      await load();
+    } catch (err) {
+      error = errorText(err);
+      if (err instanceof ApiError && err.code === 'FIGURES_CHANGED') await load();
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function rejectWeighing(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    if (!pickup) return;
+    if (rejectReason === 'other' && rejectNote.trim() === '') {
+      error = t('confirm.note_required');
+      return;
+    }
+    busy = true;
+    error = null;
+    try {
+      await api('POST', `/v1/pickups/${pickup.id}/reject`, {
+        reason: rejectReason,
+        note: rejectNote.trim() || undefined,
+      });
+      rejecting = false;
+      await load();
+    } catch (err) {
+      error = errorText(err);
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
 <svelte:head>
@@ -142,6 +192,91 @@
 
     {#if error}
       <p class="banner danger" role="alert">{error}</p>
+    {/if}
+
+    {#if pickup.status === 'awaiting_confirmation' && pickup.gross !== null}
+      <section class="card" aria-labelledby="result-title">
+        <h2 id="result-title">{t('confirm.title')}</h2>
+        <dl class="details">
+          {#each pickup.items.filter((i) => i.actualHg !== null) as item (item.categoryId)}
+            <div>
+              <dt>{item.name}</dt>
+              <dd class="tabular">
+                {formatKg(item.actualHg ?? 0)} × {formatRupiah(item.pricePerKg ?? 0)} = {formatRupiah(
+                  item.subtotal ?? 0,
+                )}
+              </dd>
+            </div>
+          {/each}
+          <div>
+            <dt>{t('confirm.total')}</dt>
+            <dd class="tabular">{formatRupiah(pickup.gross)}</dd>
+          </div>
+          <div>
+            <dt>{t('booking.fee')}</dt>
+            <dd class="tabular">−{formatRupiah(Math.min(pickup.fee, pickup.gross))}</dd>
+          </div>
+          <div>
+            <dt><strong>{t('pickup.net')}</strong></dt>
+            <dd class="tabular"><strong>{formatRupiah(pickup.net ?? 0)}</strong></dd>
+          </div>
+        </dl>
+        {#if pickup.net === 0}
+          <p class="banner warning" role="status">{t('confirm.net_zero')}</p>
+        {/if}
+        {#if pickup.attempt === 2}
+          <p class="small muted">{t('confirm.second_attempt')}</p>
+        {/if}
+        {#if rejecting}
+          <form class="stack" onsubmit={rejectWeighing} novalidate>
+            <fieldset class="field">
+              <legend class="label">{t('confirm.reject_reason')}</legend>
+              {#each REJECT_REASONS as option (option.value)}
+                <label class="check">
+                  <input
+                    type="radio"
+                    name="reject-reason"
+                    value={option.value}
+                    bind:group={rejectReason}
+                  />
+                  <span>{t(option.label)}</span>
+                </label>
+              {/each}
+            </fieldset>
+            <div class="field">
+              <label for="reject-note">{t('fail.note')}</label>
+              <textarea id="reject-note" rows="2" maxlength="300" bind:value={rejectNote}
+              ></textarea>
+            </div>
+            <div class="row-buttons">
+              <button class="btn secondary" type="button" onclick={() => (rejecting = false)}
+                >{t('common.back')}</button
+              >
+              <button class="btn danger" type="submit" disabled={busy}>{t('confirm.reject')}</button
+              >
+            </div>
+          </form>
+        {:else}
+          <div class="row-buttons">
+            <button
+              class="btn secondary"
+              type="button"
+              disabled={busy}
+              onclick={() => (rejecting = true)}
+            >
+              {t('confirm.reject')}
+            </button>
+            <button
+              class="btn"
+              type="button"
+              disabled={busy}
+              onclick={() => void confirmWeighing()}
+            >
+              {t('confirm.confirm')}
+            </button>
+          </div>
+        {/if}
+      </section>
     {/if}
 
     {#if pickup.canCancel}

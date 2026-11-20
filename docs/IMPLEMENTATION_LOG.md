@@ -326,3 +326,37 @@ Started 2026-11-20 12:03 WIB, after review of phase 2. Like phase 2, it is verif
 ---
 
 **Phase 3 complete:** 2026-11-20 12:50 WIB. Every PRD 8.2 acceptance criterion passes as an API test (`8.2-booking.test.ts`), including the check that the collector's pickup list never carries the code, and every booking, settings and admin step has a screen. Waiting for review before phase 4.
+
+---
+
+## Phase 4: Assignment, collector app and confirmation
+
+Started 2026-11-20 13:50 WIB, after review of phase 3. The code was written first in Claude's workspace and copied into the repository only after the developer's class demo, so the demo kept running phase 3. API and screens were verified in one run.
+
+### Stages 4.1 to 4.9: Assignment, collection, weighing and confirmation
+
+- Started: 2026-11-20 13:50 WIB · Finished: 2026-11-20 14:17 WIB
+- Goal: ASSIGN-1 to ASSIGN-4, OPS-2, OPS-5, COLL-1 to COLL-6, WEIGH-1 to WEIGH-11, PRICE-9, BOOK-1 photos; PRD 7.2, 8.3, 8.4; D-6, D-9, D-12, D-14, D-17
+- Changes:
+  - `db/migrations/0006_collection.sql`: `sync_actions`, `ops_alerts`, start and arrival times, reminders sent, the phone's prices on each item, the booking block, the action behind each code attempt
+  - `apps/api/src/collection/`: status changes, weighing, completion with the ledger credit, codes and rejection (`core.ts`); the sync queue (`sync.ts`); what collectors receive (`views.ts`); operator list, assignment, cancellation and alerts, collector state and sync, photos, depositor confirm and reject (`routes.ts`); assignment checks every 5 minutes and confirmation checks hourly (`jobs.ts`)
+  - `apps/api/src/lib/photos.ts`: S3 storage with Signature Version 4 written out, and a memory store for tests; the health check now makes a signed request to the photo bucket
+  - booking: blocked after 3 "not present" failures, up to 3 booking photos; the depositor's view shows the attempt
+  - `apps/web`: collector app (`/petugas`, `/petugas/[id]`, `/petugas/[id]/timbang`) with the IndexedDB queue and sync pill (`lib/collector/`), photo compression (`lib/photo.ts`); operator pickup list with bulk assignment, cancel and problems (`/operator/penjemputan`); confirm and reject on the depositor's pickup screen; booking photos; sign-out blocked while the queue isn't empty
+  - tests: `8.3-assignment.test.ts`, `8.4-collection.test.ts` (one per PRD criterion), `sync.test.ts` (stage 4.9 replays), `confirmation.test.ts`, `photos.test.ts`; helpers in `test/collection.ts`
+- Checked before the run, in Claude's workspace: migration 0006 applies; every new SQL statement prepares (PostGIS stubbed); no unused names; the web helpers type-check strictly; the request signing reproduces AWS's published example signature.
+- Verification: Run `20261120-141124` (345 s, all 17 steps passed, first attempt): `svelte-check` 0 errors and 0 warnings; tests 226 of 226 (24 shared, 177 API, 25 web), including `8.3-assignment.test.ts` 3 of 3 and `8.4-collection.test.ts` 8 of 8; the health check reported `photos: ok`, so signed requests work against SeaweedFS; the worker runs the two new jobs; web build 201.4 KB of the 300 KB budget. (Run `20261120-140551` started before the files were copied and only rechecked phase 3.)
+- Decisions and issues:
+  - **One path for codes.** Online and offline codes both travel through `POST /v1/sync`; the phone marks which. "Awaiting verification" exists only on the phone (D-17).
+  - **Photos go through the API**, not to presigned storage URLs (DESIGN 6.1). The browser then only talks to the app's own address, so the storage port needn't be reachable from phones, and no CORS setup is needed. The phone uploads a photo after the action that uses it has synced.
+  - **Order and repeats.** Actions are applied by the phone's sequence number, each in its own transaction, and every answer is stored in `sync_actions`, so a repeat returns `duplicate`. Guards check the current status rather than the version the phone saw (DESIGN 5.1).
+  - **Device time** is used for submission and arrival when it isn't in the future and isn't more than 48 hours old; otherwise the server's time (D-14).
+  - **Price check.** If the server's prices give the depositor less than the phone showed, a code is recorded as `ignored`, the depositor is asked to confirm, and the operator sees a price mismatch (DESIGN 5.2).
+  - **Problems for the operator** are rows in `ops_alerts`, raised once per pickup and kind, and resolved by assignment or by the operator.
+  - **Running late** is also raised at the end of the window for pickups under way (PRD 7.2).
+  - **The collector's daily summary (COLL-7)** comes with handover in stage 5.6.
+- Commit: the commit titled "Stages 4.1 to 4.9: Assignment, collector app and confirmation"
+
+---
+
+**Phase 4 complete:** 2026-11-20 14:17 WIB. Every PRD 8.3 and 8.4 acceptance criterion passes as an API test, including offline codes and replays. The airplane-mode walkthrough on a real phone is still to be done by hand.

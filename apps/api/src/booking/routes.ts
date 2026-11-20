@@ -72,6 +72,8 @@ const bookingBody = z.object({
     .max(200)
     .optional()
     .transform((value) => (value ? value : null)),
+  /** Up to 3 photos of the waste (BOOK-1), uploaded after the booking is made. */
+  photoClientIds: z.array(z.string().uuid()).max(3).default([]),
 });
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -237,13 +239,21 @@ export function bookingRoutes(app: FastifyInstance, s: Services): void {
           // the same moment (DESIGN 4.3, BOOK-4).
           const user = one(
             (
-              await q<{ status: string }>(tx, 'SELECT status FROM users WHERE id = $1 FOR UPDATE', [
-                auth.userId,
-              ])
+              await q<{ status: string; booking_blocked_until: Date | null }>(
+                tx,
+                'SELECT status, booking_blocked_until FROM users WHERE id = $1 FOR UPDATE',
+                [auth.userId],
+              )
             ).rows,
           );
           if (user.status === 'pending_guardian_consent') {
             throw new AppError(403, 'GUARDIAN_CONSENT_PENDING', 'booking.guardian_pending');
+          }
+          // Three "not present" failures in 30 days block booking for 14 days (PRD 7.2).
+          if (user.booking_blocked_until && user.booking_blocked_until.getTime() > now.getTime()) {
+            throw new AppError(403, 'BOOKING_BLOCKED', 'booking.blocked', {
+              until: user.booking_blocked_until.toISOString(),
+            });
           }
 
           const address = await addressOf(tx, auth.userId);
@@ -348,6 +358,14 @@ export function bookingRoutes(app: FastifyInstance, s: Services): void {
               `INSERT INTO pickup_items (pickup_id, attempt, category_id, estimated_hg)
                VALUES ($1, 1, $2, $3)`,
               [id, item.categoryId, item.estimatedHg],
+            );
+          }
+          for (const clientId of new Set(body.photoClientIds)) {
+            await q(
+              tx,
+              `INSERT INTO pickup_photos (pickup_id, kind, object_key, client_id, created_at)
+               VALUES ($1, 'booking', $2, $3, $4)`,
+              [id, `pickups/${id}/${clientId}.jpg`, clientId, now],
             );
           }
           await q(

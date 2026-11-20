@@ -10,17 +10,34 @@ import { q, type Db } from '../db/tx';
  * NOTIF-2). Push subscriptions arrive in phase 6, so for now these always use WhatsApp
  * and the rest wait for push.
  */
-const WHATSAPP_TEMPLATES = new Set([
+const WHATSAPP_TEMPLATES = new Set<NotificationTemplate>([
   'pickup_cancelled',
   'pickup_arrived',
   'pickup_awaiting_confirmation',
+  'pickup_confirm_needed',
+  'confirmation_reminder',
   'pickup_expired',
   'price_drop',
-  'payout_paid',
+  'booking_blocked',
 ]);
 
 export type NotificationTemplate =
-  'pickup_cancelled' | 'pickup_cancelled_collector' | 'price_drop' | 'category_disabled';
+  | 'pickup_cancelled'
+  | 'pickup_cancelled_collector'
+  | 'price_drop'
+  | 'category_disabled'
+  | 'pickup_assigned'
+  | 'pickup_assigned_collector'
+  | 'pickup_reassigned_collector'
+  | 'pickup_arrived'
+  | 'pickup_awaiting_confirmation'
+  | 'pickup_confirm_needed'
+  | 'pickup_completed'
+  | 'pickup_rejected_collector'
+  | 'pickup_failed'
+  | 'confirmation_reminder'
+  | 'pickup_expired'
+  | 'booking_blocked';
 
 export async function enqueueNotification(
   db: Db,

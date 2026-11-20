@@ -10,6 +10,7 @@ import type { Services } from './http/services';
 import { bookingRoutes } from './booking/routes';
 import { adminCatalogRoutes } from './catalog/admin-routes';
 import { settingsRoutes } from './catalog/settings-routes';
+import { collectionRoutes } from './collection/routes';
 import { identityRoutes } from './identity/routes';
 import { AppError } from './lib/errors';
 
@@ -85,6 +86,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     adminCatalogRoutes(app, options.services);
     settingsRoutes(app, options.services);
     bookingRoutes(app, options.services);
+    collectionRoutes(app, options.services);
   }
 
   app.setNotFoundHandler((request, reply) => {

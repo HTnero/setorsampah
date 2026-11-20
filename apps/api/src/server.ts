@@ -2,10 +2,12 @@ import { buildApp } from './app';
 import { config } from './config';
 import { createPool } from './db/pool';
 import { createLocalEncryptor } from './lib/crypto';
+import { s3PhotoStore } from './lib/photos';
 import { loggerOptions } from './logger';
 import { httpSender } from './notify/messages';
 
 const pool = createPool();
+const photos = s3PhotoStore(config.s3);
 
 const app = buildApp({
   logger: loggerOptions(process.env.SERVICE_NAME ?? 'api'),
@@ -14,6 +16,7 @@ const app = buildApp({
     pool,
     sender: httpSender(config.notifyBaseUrl),
     encryptor: createLocalEncryptor(config.encryptionKey),
+    photos,
     clock: () => new Date(),
     settings: {
       authSecret: config.authSecret,
@@ -30,6 +33,8 @@ const app = buildApp({
       const res = await fetch(config.storageHealthUrl);
       if (!res.ok) throw new Error(`storage answered ${res.status}`);
     },
+    // A signed request to the photo bucket, creating it on first use.
+    photos: () => photos.ensureReady(),
   },
 });
 

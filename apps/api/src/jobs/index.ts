@@ -1,3 +1,4 @@
+import { assignmentJob, confirmationJob } from '../collection/jobs';
 import { q, withTransaction } from '../db/tx';
 import { anonymizeUser } from '../identity/users';
 import { reconcileLedger } from '../ledger/reconcile';
@@ -58,9 +59,11 @@ export const windowGenerationJob: Job = {
   },
 };
 
-/** Every job the worker runs. Phases 4 to 6 add the rest of DESIGN 5.8. */
+/** Every job the worker runs. Phases 5 and 6 add the rest of DESIGN 5.8. */
 export const ALL_JOBS: readonly Job[] = [
   reconcileLedgerJob,
   guardianConsentCleanupJob,
   windowGenerationJob,
+  assignmentJob,
+  confirmationJob,
 ];

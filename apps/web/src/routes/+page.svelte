@@ -47,6 +47,7 @@
   onMount(() => {
     notice = takeNotice();
     if (session.me?.mode === 'depositor') void loadDepositor();
+    if (session.me?.mode === 'collector') void goto('/petugas', { replaceState: true });
   });
 
   $effect(() => {
@@ -143,6 +144,12 @@
       </section>
     {:else if me.mode === 'operator'}
       <ul class="list-plain">
+        <li>
+          <a class="option" href="/operator/penjemputan">
+            <strong>{t('opspickup.title')}</strong>
+            <span class="muted">{t('opspickup.hint')}</span>
+          </a>
+        </li>
         <li>
           <a class="option" href="/operator/pengaturan">
             <strong>{t('ops.settings_title')}</strong>

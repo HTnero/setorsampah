@@ -14,6 +14,12 @@
     { href: '/admin/bank-sampah', title: 'adminbank.title', hint: 'adminbank.hint', admin: true },
     { href: '/admin/kategori', title: 'admincat.title', hint: 'admincat.hint', admin: true },
     {
+      href: '/operator/penjemputan',
+      title: 'opspickup.title',
+      hint: 'opspickup.hint',
+      admin: false,
+    },
+    {
       href: '/operator/pengaturan',
       title: 'ops.settings_title',
       hint: 'ops.settings_hint',

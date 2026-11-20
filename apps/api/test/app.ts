@@ -7,6 +7,7 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../src/app';
 import type { Services } from '../src/http/services';
 import { createLocalEncryptor } from '../src/lib/crypto';
+import { memoryPhotoStore } from '../src/lib/photos';
 import { memorySender, type MemorySender } from '../src/notify/messages';
 import { appPool } from './db';
 
@@ -31,6 +32,7 @@ export async function startApp(): Promise<TestApp> {
     sender,
     encryptor: createLocalEncryptor(encryptionKey),
     clock: () => now,
+    photos: memoryPhotoStore(),
     settings: {
       authSecret: 'test-auth-secret',
       pinPepper: 'test-pin-pepper',
