@@ -4,8 +4,9 @@
 /// <reference lib="webworker" />
 
 /**
- * Caches the app shell so the PWA opens without a connection (PRD PWA-2).
- * API calls are never cached here; the collector's offline queue comes in phase 4.
+ * Caches the app shell so the PWA opens without a connection (PRD PWA-2), and shows
+ * push notifications (NOTIF-2). API calls are never cached here; the collector's
+ * offline queue lives in IndexedDB.
  * A new version waits until every tab is closed, so a collector is never switched
  * to new code mid-pickup (DESIGN.md 3.4).
  */
@@ -55,6 +56,50 @@ sw.addEventListener('fetch', (event) => {
         if (fallback) return fallback;
         throw err;
       }
+    })(),
+  );
+});
+
+interface PushData {
+  title?: string;
+  body?: string;
+  url?: string;
+  tag?: string;
+}
+
+sw.addEventListener('push', (event) => {
+  let data: PushData = {};
+  try {
+    data = (event.data?.json() as PushData | undefined) ?? {};
+  } catch {
+    data = { body: event.data?.text() };
+  }
+  event.waitUntil(
+    sw.registration.showNotification(data.title ?? 'SetorSampah', {
+      body: data.body ?? '',
+      icon: '/icon.svg',
+      badge: '/icon.svg',
+      tag: data.tag,
+      data: { url: data.url ?? '/' },
+    }),
+  );
+});
+
+// Tapping a notification opens its screen, in an open tab of the app if there is one.
+sw.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  const url = new URL(target, sw.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => new URL(client.url).origin === sw.location.origin);
+      if (open) {
+        await open.focus();
+        await open.navigate(url);
+        return;
+      }
+      await sw.clients.openWindow(url);
     })(),
   );
 });

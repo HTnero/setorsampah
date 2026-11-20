@@ -379,7 +379,13 @@ export function bookingRoutes(app: FastifyInstance, s: Services): void {
             name: 'pickup.requested',
             bankSampahId: window.bank_sampah_id,
             actorRole: 'depositor',
-            properties: { estimatedHg: totalHg, categories: priced.length },
+            at: now,
+            properties: {
+              pickupId: id,
+              depositorId: auth.userId,
+              estimatedHg: totalHg,
+              categories: priced.length,
+            },
           });
           const pickup = await findPickup(tx, id);
           if (!pickup) throw new Error('booking just created is missing');

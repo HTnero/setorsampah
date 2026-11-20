@@ -23,6 +23,7 @@ import { AppError } from '../lib/errors';
 import { authorize, type SessionRole } from '../lib/policy';
 import { uuidv7 } from '../lib/uuid';
 import { guardianConsentMessage, phoneChangedMessage, sendWithFallback } from '../notify/messages';
+import { notifyOperators } from '../notify/outbox';
 import { consumeProof, readProof, requestOtp, verifyOtp } from './otp';
 import { newPinHash, verifyUserPin } from './pin';
 import { hmac, randomToken, verifySecret } from './secrets';
@@ -330,12 +331,18 @@ export function identityRoutes(app: FastifyInstance, s: Services): void {
     const banks = await banksHoldingBalance(s.pool, user.id);
     if (banks.length === 0) return { route: 'direct' };
 
-    await q(
+    const created = await q(
       s.pool,
       `INSERT INTO pin_reset_requests (user_id, bank_sampah_ids, created_at) VALUES ($1, $2, $3)
        ON CONFLICT (user_id) WHERE status IN ('pending', 'approved') DO NOTHING`,
       [user.id, banks.map((bank) => bank.id), s.clock()],
     );
+    if ((created.rowCount ?? 0) > 0) {
+      // NOTIF-4: the operators who can check this person in person.
+      for (const bank of banks) {
+        await notifyOperators(s.pool, bank.id, 'pin_reset_requested', {}, s.clock());
+      }
+    }
     const { rows } = await q<{ status: string }>(
       s.pool,
       `SELECT status FROM pin_reset_requests WHERE user_id = $1 AND status IN ('pending', 'approved')`,

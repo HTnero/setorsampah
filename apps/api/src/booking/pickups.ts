@@ -109,7 +109,8 @@ export async function cancelPickup(
     name: 'pickup.cancelled',
     bankSampahId: pickup.bank_sampah_id,
     actorRole: input.actorRole,
-    properties: { fromStatus: pickup.status, reason: input.reason },
+    at: input.now,
+    properties: { pickupId: pickup.id, fromStatus: pickup.status, reason: input.reason },
   });
   const payload = {
     pickupId: pickup.id,

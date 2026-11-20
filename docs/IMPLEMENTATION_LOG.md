@@ -420,3 +420,30 @@ Started 2026-11-20 15:05 WIB, after phase 5. Written in two parts, each verified
   - **A rejected "not received" dispute** closes the payout with `received_source = dispute`, so the confirmed-received metric still counts only the depositor's own taps (D-10).
   - **The web build grew by 23 KB** with the admin screens; they load on demand, but the budget counts every chunk.
 - Commit: the commit titled "Stages 6.1 to 6.3: Disputes, admin tools and fraud flags"
+
+### Stages 6.4 to 6.6: Notifications, reports and metrics
+
+- Started: 2026-11-20 16:10 WIB · Finished: 2026-11-20 16:34 WIB
+- Goal: NOTIF-1 to NOTIF-4, OPS-6, ANL-1; PRD 2.2, 8.8; DESIGN 9, 11
+- Changes:
+  - `db/migrations/0009_notifications.sql`: `push_subscriptions`; outbox state `skipped`
+  - `apps/api/src/notify/webpush.ts`: Web Push without a package: aes128gcm payload encryption (RFC 8291) and VAPID signing (RFC 8292) with `node:crypto`; a development key pair in `config.ts` (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` override it)
+  - `notify/dispatch.ts`: the worker sends the outbox on every tick (30 s): push to every live subscription, WhatsApp then SMS for the DESIGN 9 templates when there is no push or every subscription has gone; push-only notices without a subscription are `skipped`; failures retried at 1, 2, 4, 8, then 15 minutes for up to an hour, then `failed`
+  - `notify/templates.ts`: the Bahasa Indonesia text of every notification, with a link for WhatsApp; `notify/outbox.ts`: push when subscribed, and `notifyOperators`; `notify/routes.ts`: the public key and subscribe or unsubscribe
+  - new notices: collector on the way (NOTIF-1); operators hear of unassigned, never-started, rejected-code, overdue-payout and missing-handover alerts and PIN reset requests (NOTIF-4)
+  - `reports/routes.ts`: seven operator reports for a date range in the bank sampah's time zone, each as CSV with a byte-order mark; admins choose the bank sampah
+  - `analytics/metrics.ts`: the seven PRD 2.2 metrics from `analytics_events` alone (`GET /v1/admin/metrics`); events now carry the app's time and the ids the metrics join on (pickup, payout, handover, depositor, collector), the arrival's window, and the handover's variance; `handover.completed` is now `handover.recorded` as in DESIGN 11
+  - `apps/web`: push handlers in the service worker; "Aktifkan notifikasi" on Akun (`lib/push.ts`); Laporan for operators (`/operator/laporan`) and Laporan platform with the metrics for admins (`/admin/laporan`), sharing `ReportTables.svelte`
+  - tests: `8.8-notifications.test.ts` (4), `webpush.test.ts` (3, including the RFC 8291 example byte for byte), `reports.test.ts` (3)
+- Checked before the run, in Claude's workspace: migration 0009 applies; the SQL statements prepare (one report query had an ungrouped time zone, fixed); the encryption reproduces RFC 8291 section 5 and the VAPID token verifies.
+- Verification: run `20261120-162435` failed lint only: the CSV byte-order mark was a literal character in two files (`no-irregular-whitespace`); written as `﻿` instead. Run `20261120-162952` (264 s, all steps passed): tests 268 of 268 (24 shared, 213 API, 31 web), including `8.8-notifications.test.ts` 4 of 4; web build 255.7 KB of the 300 KB budget; the worker starts with every job.
+- Decisions and issues:
+  - **Channel at queue time and at send time.** The outbox records push when the person has a subscription; the sender falls back to WhatsApp if none is left. A push-only notice for someone without push is recorded as `skipped`, ready for the in-app list (NOTIF-5, P1).
+  - **PRD 8.8 browser criteria** (add to home screen, offline collector list, logout block) move to stage 7.2 with the 360 px check; the push itself is tested with a stand-in push service, so a real-phone check is still to do by hand.
+  - **Event names** follow the code (`pickup.requested` for DESIGN 11's `pickup.booked`).
+  - **Budget:** the build is at 255.7 KB of 300 KB; stage 7.1 should look at the admin screens' shared chunk.
+- Commit: the commit titled "Stages 6.4 to 6.6: Notifications, reports and metrics"
+
+---
+
+**Phase 6 complete:** 2026-11-20 16:34 WIB. Every PRD 8.7 and 8.8 criterion the API can check passes as a test, and every PRD 2.2 metric is computed from events in a test. The 360 px layout and the three browser criteria of 8.8 are left for phase 7.

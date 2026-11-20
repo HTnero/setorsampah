@@ -40,6 +40,17 @@ export const config = {
     accessKey: process.env.S3_ACCESS_KEY ?? 'devaccesskey',
     secretKey: process.env.S3_SECRET_KEY ?? 'devsecretkey',
   },
+  /**
+   * Web Push signing keys (RFC 8292). The defaults are a development pair only; set
+   * VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY from a new pair in production.
+   */
+  vapid: {
+    publicKey:
+      process.env.VAPID_PUBLIC_KEY ??
+      'BNmfAwbPDYbF5X-HxQ2ftBqoE6LR_-Qz5ZWhPKk8KM9VRS6lQuQJ9vTLV3G0-hTDj-21_kal--s4xUORxEgvDik',
+    privateKey: process.env.VAPID_PRIVATE_KEY ?? '6kZ-uXGTk5UMia-kfk1qGTVh8S5vJ014Ax3pjP3ic0Q',
+    subject: process.env.VAPID_SUBJECT ?? 'mailto:dev@setorsampah.local',
+  },
   version: process.env.APP_VERSION ?? '0.0.0-dev',
   workerHeartbeatFile: process.env.WORKER_HEARTBEAT_FILE ?? '/tmp/worker-heartbeat',
   workerIntervalMs: int('WORKER_INTERVAL_MS', 30_000),

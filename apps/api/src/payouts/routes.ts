@@ -234,7 +234,8 @@ async function createPayout(
     name: 'payout.requested',
     bankSampahId: input.bankSampahId,
     actorRole: input.requestedByRole,
-    properties: { method: input.method, amount: input.amount },
+    at: input.now,
+    properties: { payoutId: id, method: input.method, amount: input.amount },
   });
   return id;
 }
@@ -516,6 +517,13 @@ export function payoutRoutes(app: FastifyInstance, s: Services): void {
            updated_at = $2 WHERE id = $1`,
         [id, s.clock()],
       );
+      await recordEvent(tx, {
+        name: 'payout.received',
+        bankSampahId: row.bank_sampah_id,
+        actorRole: 'depositor',
+        at: s.clock(),
+        properties: { payoutId: id, source: 'depositor' },
+      });
       return { id, status: 'received' };
     });
   });
@@ -709,7 +717,8 @@ export function payoutRoutes(app: FastifyInstance, s: Services): void {
         name: 'payout.paid',
         bankSampahId: row.bank_sampah_id,
         actorRole: 'operator',
-        properties: { method: row.method, amount: row.amount },
+        at: now,
+        properties: { payoutId: id, method: row.method, amount: row.amount },
       });
       return { id, status: 'paid' };
     });

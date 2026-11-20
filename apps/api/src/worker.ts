@@ -9,9 +9,14 @@ import { createPool } from './db/pool';
 import { ALL_JOBS } from './jobs';
 import { runDueJobs } from './jobs/scheduler';
 import { loggerOptions } from './logger';
+import { dispatchNotifications } from './notify/dispatch';
+import { httpSender } from './notify/messages';
+import { webPushSender } from './notify/webpush';
 
 const log = pino(loggerOptions(process.env.SERVICE_NAME ?? 'worker'));
 const pool = createPool();
+const sender = httpSender(config.notifyBaseUrl);
+const push = webPushSender(config.vapid);
 let ticking = false;
 
 async function tick(): Promise<void> {
@@ -21,6 +26,17 @@ async function tick(): Promise<void> {
     await pool.query('SELECT 1');
     await writeFile(config.workerHeartbeatFile, String(Date.now()));
     await runDueJobs(pool, ALL_JOBS, log);
+    // Notifications on every tick, so a push goes out within a minute (PRD 8.8).
+    const sent = await dispatchNotifications({
+      pool,
+      sender,
+      push,
+      now: new Date(),
+      publicBaseUrl: config.publicBaseUrl,
+    });
+    if (sent.sent + sent.skipped + sent.retried + sent.failed > 0) {
+      log.info(sent, 'notifications dispatched');
+    }
   } catch (err) {
     log.error({ err }, 'worker tick failed');
   } finally {

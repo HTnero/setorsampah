@@ -17,7 +17,7 @@ import { writeAudit } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import { authorize } from '../lib/policy';
 import { uuidv7 } from '../lib/uuid';
-import { enqueueNotification } from '../notify/outbox';
+import { enqueueNotification, notifyOperators } from '../notify/outbox';
 
 const idParams = z.object({ id: z.string().uuid() });
 const HOUR = 60 * 60_000;
@@ -244,23 +244,6 @@ async function subjectDetail(db: Db, row: DisputeRow) {
         }
       : null,
   };
-}
-
-async function notifyOperators(
-  db: Db,
-  bankSampahId: string,
-  template: 'dispute_opened' | 'dispute_decided',
-  payload: Record<string, unknown>,
-  now: Date,
-): Promise<void> {
-  const { rows } = await q<{ user_id: string }>(
-    db,
-    `SELECT user_id FROM staff_memberships WHERE bank_sampah_id = $1 AND role = 'operator' AND active`,
-    [bankSampahId],
-  );
-  for (const row of rows) {
-    await enqueueNotification(db, { recipientId: row.user_id, template, payload, now });
-  }
 }
 
 /** Opens a dispute and tells the operators (DISP-1 to DISP-3). Used for "Not received" too. */

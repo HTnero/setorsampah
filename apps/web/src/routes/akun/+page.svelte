@@ -10,6 +10,7 @@
   import { collector, forgetCollector, sync } from '$lib/collector/queue.svelte';
   import { logout, session, signedIn, signedOut, takeNotice } from '$lib/session.svelte';
   import type { Me } from '$lib/types';
+  import { disablePush, enablePush, pushState, type PushState } from '$lib/push';
 
   let name = $state('');
   let busy = $state(false);
@@ -18,10 +19,25 @@
 
   const me = $derived(session.me);
 
+  let push = $state<PushState>('unsupported');
+
   onMount(() => {
     notice = takeNotice();
     name = session.me?.name ?? '';
+    void pushState().then((state) => (push = state));
   });
+
+  async function togglePush(): Promise<void> {
+    busy = true;
+    error = null;
+    try {
+      push = push === 'on' ? await disablePush() : await enablePush();
+    } catch (err) {
+      error = errorText(err);
+    } finally {
+      busy = false;
+    }
+  }
 
   const guardianText = $derived(
     me?.guardianConsent === 'given'
@@ -124,6 +140,25 @@
           <a class="btn secondary" href="/mode">{t('account.change_mode')}</a>
         {/if}
       </div>
+    </section>
+
+    <section class="card" aria-labelledby="push-title">
+      <h2 id="push-title">{t('push.title')}</h2>
+      {#if push === 'unsupported'}
+        <p class="small muted">{t('push.unsupported')}</p>
+      {:else if push === 'denied'}
+        <p class="small muted">{t('push.denied')}</p>
+      {:else}
+        <p class="small">{push === 'on' ? t('push.on') : t('push.off')}</p>
+        <button
+          class="btn secondary"
+          type="button"
+          disabled={busy}
+          onclick={() => void togglePush()}
+        >
+          {push === 'on' ? t('push.disable') : t('push.enable')}
+        </button>
+      {/if}
     </section>
 
     <div class="actions">

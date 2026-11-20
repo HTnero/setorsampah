@@ -7,6 +7,7 @@
 import { addDays, localDate, type BankTimeZone } from '@setorsampah/shared';
 import { q } from '../db/tx';
 import type { Job } from '../jobs/scheduler';
+import { notifyOperators } from '../notify/outbox';
 
 export const handoverJob: Job = {
   name: 'handover-missing',
@@ -21,7 +22,7 @@ export const handoverJob: Job = {
       // Waste collected on day D must be handed over by the end of D + 1, so on D + 2
       // anything from D or earlier is late.
       const lateUpTo = addDays(localDate(now, bank.tz), -2);
-      const result = await q(
+      const result = await q<{ collector_id: string }>(
         pool,
         `INSERT INTO ops_alerts (bank_sampah_id, collector_id, kind, details, created_at)
          SELECT $1, p.collector_id, 'handover_missing',
@@ -33,10 +34,23 @@ export const handoverJob: Job = {
            AND (p.submitted_at AT TIME ZONE $4)::date <= $2::date
          GROUP BY p.collector_id
          ON CONFLICT (kind, collector_id) WHERE collector_id IS NOT NULL AND resolved_at IS NULL
-         DO NOTHING`,
+         DO NOTHING
+         RETURNING collector_id`,
         [bank.id, lateUpTo, now, bank.tz],
       );
       alerted += result.rowCount ?? 0;
+      for (const row of result.rows) {
+        await notifyOperators(
+          pool,
+          bank.id,
+          'ops_alert',
+          {
+            kind: 'handover_missing',
+            collectorId: row.collector_id,
+          },
+          now,
+        );
+      }
     }
     return { alerted };
   },

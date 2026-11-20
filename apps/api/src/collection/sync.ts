@@ -188,6 +188,12 @@ async function apply(
         effectiveTime(clientTime, now).at,
       ]);
       await transition(tx, pickup, 'en_route', base);
+      await enqueueNotification(tx, {
+        recipientId: pickup.depositor_id,
+        template: 'pickup_started',
+        payload: { pickupId: pickup.id },
+        now,
+      });
       return { actionId: action.actionId, status: 'applied' };
     }
     case 'arrived': {

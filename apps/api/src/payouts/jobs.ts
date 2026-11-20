@@ -6,6 +6,7 @@
 import { q, withTransaction } from '../db/tx';
 import type { Job } from '../jobs/scheduler';
 import { recordEvent } from '../lib/analytics';
+import { notifyOperators } from '../notify/outbox';
 
 const DAY = 24 * 60 * 60_000;
 export const AUTO_RECEIVED_DAYS = 7;
@@ -34,22 +35,40 @@ export const payoutJob: Job = {
           name: 'payout.received',
           bankSampahId: row.bank_sampah_id,
           actorRole: 'system',
-          properties: { source: 'auto' },
+          at: now,
+          properties: { payoutId: row.id, source: 'auto' },
         });
       }
       return rows.length;
     });
 
     // PAY-11: the operator after 3 days, once per request.
-    const operatorAlerts = await q(
-      pool,
-      `INSERT INTO ops_alerts (bank_sampah_id, payout_id, kind, details, created_at)
-       SELECT a.bank_sampah_id, r.id, 'payout_overdue', jsonb_build_object('amount', r.amount), $1
-       FROM payout_requests r JOIN ledger_accounts a ON a.id = r.account_id
-       WHERE r.status = 'requested' AND r.created_at <= $2
-       ON CONFLICT (kind, payout_id) WHERE payout_id IS NOT NULL DO NOTHING`,
-      [now, new Date(now.getTime() - OPERATOR_ALERT_DAYS * DAY)],
-    );
+    const operatorAlerts = await withTransaction(pool, async (tx) => {
+      const { rows } = await q<{ bank_sampah_id: string; payout_id: string }>(
+        tx,
+        `INSERT INTO ops_alerts (bank_sampah_id, payout_id, kind, details, created_at)
+         SELECT a.bank_sampah_id, r.id, 'payout_overdue', jsonb_build_object('amount', r.amount), $1
+         FROM payout_requests r JOIN ledger_accounts a ON a.id = r.account_id
+         WHERE r.status = 'requested' AND r.created_at <= $2
+         ON CONFLICT (kind, payout_id) WHERE payout_id IS NOT NULL DO NOTHING
+         RETURNING bank_sampah_id, payout_id`,
+        [now, new Date(now.getTime() - OPERATOR_ALERT_DAYS * DAY)],
+      );
+      // NOTIF-4: operators hear of overdue requests.
+      for (const row of rows) {
+        await notifyOperators(
+          tx,
+          row.bank_sampah_id,
+          'ops_alert',
+          {
+            kind: 'payout_overdue',
+            payoutId: row.payout_id,
+          },
+          now,
+        );
+      }
+      return rows.length;
+    });
 
     // PAY-11: the platform admin after 7 days, once per request.
     const adminAlerts = await withTransaction(pool, async (tx) => {
@@ -80,6 +99,6 @@ export const payoutJob: Job = {
       return rows.length;
     });
 
-    return { received, operatorAlerts: operatorAlerts.rowCount ?? 0, adminAlerts };
+    return { received, operatorAlerts, adminAlerts };
   },
 };

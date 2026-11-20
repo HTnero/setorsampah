@@ -14,6 +14,9 @@ import { collectionRoutes } from './collection/routes';
 import { disputeRoutes } from './disputes/routes';
 import { handoverRoutes } from './handover/routes';
 import { identityRoutes } from './identity/routes';
+import { pushRoutes } from './notify/routes';
+import { reportRoutes } from './reports/routes';
+import { metricsRoutes } from './analytics/metrics';
 import { payoutRoutes } from './payouts/routes';
 import { AppError } from './lib/errors';
 import { oversightRoutes } from './oversight/routes';
@@ -95,6 +98,9 @@ export function buildApp(options: AppOptions): FastifyInstance {
     handoverRoutes(app, options.services);
     disputeRoutes(app, options.services);
     oversightRoutes(app, options.services);
+    pushRoutes(app, options.services);
+    reportRoutes(app, options.services);
+    metricsRoutes(app, options.services);
   }
 
   app.setNotFoundHandler((request, reply) => {

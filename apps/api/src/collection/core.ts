@@ -13,7 +13,7 @@ import { recordEvent } from '../lib/analytics';
 import type { Encryptor } from '../lib/crypto';
 import { AppError } from '../lib/errors';
 import type { Point } from '../lib/geo';
-import { enqueueNotification } from '../notify/outbox';
+import { enqueueNotification, notifyOperators } from '../notify/outbox';
 
 export const MAX_CODE_ATTEMPTS = 3;
 const HOUR = 60 * 60_000;
@@ -109,11 +109,31 @@ export async function transition(
       JSON.stringify(input.details ?? {}),
     ],
   );
+  // ANL-1, DESIGN 11: enough to compute every metric, and nothing personal.
+  const properties: Record<string, unknown> = {
+    pickupId: pickup.id,
+    depositorId: pickup.depositor_id,
+    fromStatus: pickup.status,
+    attempt: pickup.attempt,
+  };
+  if (to === 'arrived' && pickup.status === 'en_route') {
+    const window = (
+      await q<{ start_at: Date; end_at: Date }>(
+        tx,
+        'SELECT start_at, end_at FROM time_windows WHERE id = $1',
+        [pickup.window_id],
+      )
+    ).rows[0];
+    properties.arrivedAt = effectiveTime(input.clientTime ?? null, input.now).at.toISOString();
+    properties.windowStartAt = window?.start_at.toISOString() ?? null;
+    properties.windowEndAt = window?.end_at.toISOString() ?? null;
+  }
   await recordEvent(tx, {
     name: `pickup.${to}`,
     bankSampahId: pickup.bank_sampah_id,
     actorRole: input.actor.role,
-    properties: { fromStatus: pickup.status, attempt: pickup.attempt },
+    at: input.now,
+    properties,
   });
 }
 
@@ -140,8 +160,25 @@ export async function raiseAlert(
      VALUES ($1, $2, $3, $4, $5) ON CONFLICT (kind, pickup_id) DO NOTHING`,
     [pickup.bank_sampah_id, pickup.id, kind, JSON.stringify(details), now],
   );
-  return (result.rowCount ?? 0) > 0;
+  const raised = (result.rowCount ?? 0) > 0;
+  // NOTIF-4: operators hear of unassigned and stalled pickups and failed codes.
+  if (raised && NOTIFIED_ALERTS.has(kind)) {
+    await notifyOperators(
+      tx,
+      pickup.bank_sampah_id,
+      'ops_alert',
+      { kind, pickupId: pickup.id },
+      now,
+    );
+  }
+  return raised;
 }
+
+const NOTIFIED_ALERTS: ReadonlySet<AlertKind> = new Set<AlertKind>([
+  'unassigned_soon',
+  'never_started',
+  'code_rejected',
+]);
 
 // --- Weighing (WEIGH-1 to WEIGH-4, PRICE-4, PRICE-9, D-14) ---------------------------
 

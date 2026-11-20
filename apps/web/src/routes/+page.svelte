@@ -163,6 +163,12 @@
           </a>
         </li>
         <li>
+          <a class="option" href="/operator/laporan">
+            <strong>{t('report.title')}</strong>
+            <span class="muted">{t('report.hint')}</span>
+          </a>
+        </li>
+        <li>
           <a class="option" href="/operator/sengketa">
             <strong>{t('opsdispute.title')}</strong>
             <span class="muted">{t('opsdispute.hint')}</span>

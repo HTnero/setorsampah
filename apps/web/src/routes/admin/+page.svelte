@@ -23,6 +23,8 @@
     { href: '/admin/pencairan', title: 'adminpay.title', hint: 'adminpay.hint', admin: true },
     { href: '/admin/fraud', title: 'adminfraud.title', hint: 'adminfraud.hint', admin: true },
     { href: '/admin/audit', title: 'adminaudit.title', hint: 'adminaudit.hint', admin: true },
+    { href: '/admin/laporan', title: 'report.admin_title', hint: 'report.admin_hint', admin: true },
+    { href: '/operator/laporan', title: 'report.title', hint: 'report.hint', admin: false },
     {
       href: '/operator/penjemputan',
       title: 'opspickup.title',

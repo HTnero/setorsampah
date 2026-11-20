@@ -451,14 +451,29 @@ export function handoverRoutes(app: FastifyInstance, s: Services): void {
         targetId: id,
         after: { lines: Object.fromEntries(received), note, flagged: flagged.length },
       });
+      // DESIGN 11: variance per collector per day = sum of |variance| ÷ sum of expected.
+      const tz = (
+        await q<{ tz: BankTimeZone }>(tx, 'SELECT tz FROM bank_sampah WHERE id = $1', [
+          row.bank_sampah_id,
+        ])
+      ).rows[0]?.tz;
       await recordEvent(tx, {
-        name: 'handover.completed',
+        name: 'handover.recorded',
         bankSampahId: row.bank_sampah_id,
         actorRole: 'operator',
+        at: now,
         properties: {
+          handoverId: id,
+          collectorId: row.collector_id,
+          date: localDate(now, tz ?? 'Asia/Jakarta'),
           categories: expected.size,
           expectedHg: [...expected.values()].reduce((a, b) => a + b, 0),
           receivedHg: [...received.values()].reduce((a, b) => a + b, 0),
+          absVarianceHg: [...expected].reduce(
+            (sum: number, [categoryId, hg]) =>
+              sum + Math.abs(Number(received.get(categoryId) ?? 0) - hg),
+            0,
+          ),
           flagged: flagged.length,
         },
       });
