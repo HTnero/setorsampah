@@ -360,3 +360,36 @@ Started 2026-11-20 13:50 WIB, after review of phase 3. The code was written firs
 ---
 
 **Phase 4 complete:** 2026-11-20 14:17 WIB. Every PRD 8.3 and 8.4 acceptance criterion passes as an API test, including offline codes and replays. The airplane-mode walkthrough on a real phone is still to be done by hand.
+
+---
+
+## Phase 5: Balances, payouts and handover
+
+Started 2026-11-20 14:20 WIB, after phase 4. API and screens were written in Claude's workspace, copied in two parts before one verify run, and fixed once.
+
+### Stages 5.1 to 5.6: Saldo, payouts, operator queue, admin tools and handover
+
+- Started: 2026-11-20 14:20 WIB · Finished: 2026-11-20 14:56 WIB
+- Goal: BAL-1 to BAL-6, PAY-1 to PAY-14, HAND-1 to HAND-6, COLL-7; PRD 4.5 to 4.7, 7.3, 8.5, 8.6; D-7, D-8, D-10, D-15
+- Changes:
+  - `db/migrations/0007_payouts_handover.sql`: the problem list also covers payouts and collectors (exactly one subject per alert, new kinds), `admin_alerted_at` on payout requests, one open handover per collector
+  - `apps/api/src/payouts/routes.ts`: balances and history; the saved payout account (number encrypted, last 4 shown); requests with the PIN, minimum, available balance, one open request, nothing owed, the method offered and cash only for minors; cancel, Received, Not received (opens a dispute, the amount stays paid out); the operator queue, with the full account number only on the detail; slip upload; Paid with the cash or transfer checks and the guardian's WhatsApp for minors; operator cancellation; admin reversal (D-7) and a cash request for a suspended depositor (D-8)
+  - `apps/api/src/payouts/jobs.ts` (hourly): Received after 7 days Paid with no open dispute (`received_source = auto`), an operator alert after 3 days unpaid and a system alert for the admin after 7
+  - `apps/api/src/handover/routes.ts`: the collector's daily summary, starting a handover (expected weight per category from the pickups carried, cancelled-after-weighing pickups listed as returned), the operator's received weights with variance and the 5% note rule, the variance report; never touches the ledger
+  - `apps/api/src/handover/jobs.ts` (hourly): the missing-handover alert per collector, resolved by the next handover
+  - `apps/api/src/collection/routes.ts`: alerts list carries `payoutId` and `collectorId`; `notify/outbox.ts`: payout templates
+  - `apps/web`: Saldo tab with balances, history and payout status actions (`/saldo`, `/saldo/[bankId]`), Minta Pencairan with the PIN (`/saldo/[bankId]/cairkan`); operator Pencairan (`/operator/pencairan`) and Serah terima (`/operator/serah-terima`); collector Serah terima (`/petugas/serah-terima`), off until the queue is empty (D-15); new problem kinds on the operator list
+  - tests: `8.5-payouts.test.ts` (10, one per PRD criterion), `8.6-handover.test.ts` (3), `admin.test.ts` (reversal, on behalf), `lib/payouts.test.ts` (variance and amounts); helpers in `test/payouts.ts`
+- Checked before the run, in Claude's workspace: migration 0007 applies; all 66 new or changed SQL statements prepare; the API and page scripts type-check with no unused names.
+- Verification: run `20261120-144122` failed one test: the admin test sorted `audit_log` by `created_at`, which is called `at`. Fixed the test to sort by `id`. Run `20261120-144939` (396 s, all steps passed): tests 247 of 247 (24 shared, 192 API, 31 web), including `8.5-payouts.test.ts` 10 of 10 and `8.6-handover.test.ts` 3 of 3; `svelte-check` with no warnings; web build 224.3 KB of the 300 KB budget.
+- Decisions and issues:
+  - **Not received** keeps the request Paid with a "disputed" label, as DESIGN 5.5 says; the 7-day auto-Received skips requests with an open dispute.
+  - **Reversal** returns the request to Requested and holds the money again; it is refused if the depositor has since opened a newer request, since only one may be open.
+  - **Expected handover weight** counts Completed, Awaiting confirmation and Expired pickups (expired waste was still collected). "Awaiting verification" lives only on the phone, so the summary counts it there.
+  - **Missing handover** uses calendar days in the bank sampah's time zone: waste weighed on day D alerts from D + 2 at 00:00, not the next operating day.
+  - **The guardian's message** for a minor's payout is an outbox row with the phone in the payload and no recipient user, sent once phase 6 adds the sender.
+- Commit: the commit titled "Stages 5.1 to 5.6: Balances, payouts and handover"
+
+---
+
+**Phase 5 complete:** 2026-11-20 14:56 WIB. Every PRD 8.5 and 8.6 acceptance criterion passes as an API test. The "reconciliation reports no differences after a full demo day" check is still to be done by hand.

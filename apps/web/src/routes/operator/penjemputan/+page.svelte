@@ -34,7 +34,7 @@
   interface Alert {
     id: string;
     kind: string;
-    pickupId: string;
+    pickupId: string | null;
   }
 
   const GROUPS: Array<{ value: Group; label: MessageKey }> = [
@@ -52,6 +52,9 @@
     late_code: 'problem.late_code',
     return_waste: 'problem.return_waste',
     price_mismatch: 'problem.price_mismatch',
+    payout_overdue: 'problem.payout_overdue',
+    payout_not_received: 'problem.payout_not_received',
+    handover_missing: 'problem.handover_missing',
   };
 
   let list = $state<ListResponse | null>(null);

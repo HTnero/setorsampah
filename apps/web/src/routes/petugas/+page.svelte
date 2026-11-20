@@ -54,6 +54,11 @@
     </section>
   {/each}
 
+  <a class="option" href="/petugas/serah-terima">
+    <strong>{t('handover.title')}</strong>
+    <span class="muted small">{t('handover.card_hint')}</span>
+  </a>
+
   {#if !collector.loaded}
     <p class="loading" role="status">{t('common.loading')}</p>
   {:else if collector.pickups.length === 0}

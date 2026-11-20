@@ -252,12 +252,14 @@ export function collectionRoutes(app: FastifyInstance, s: Services): void {
     const { rows } = await q<{
       id: string;
       kind: string;
-      pickup_id: string;
+      pickup_id: string | null;
+      payout_id: string | null;
+      collector_id: string | null;
       details: Record<string, unknown>;
       created_at: Date;
     }>(
       s.pool,
-      `SELECT id, kind, pickup_id, details, created_at FROM ops_alerts
+      `SELECT id, kind, pickup_id, payout_id, collector_id, details, created_at FROM ops_alerts
        WHERE bank_sampah_id = $1 AND resolved_at IS NULL ORDER BY created_at DESC LIMIT 100`,
       [auth.bankSampahId],
     );
@@ -266,6 +268,8 @@ export function collectionRoutes(app: FastifyInstance, s: Services): void {
         id: row.id,
         kind: row.kind,
         pickupId: row.pickup_id,
+        payoutId: row.payout_id,
+        collectorId: row.collector_id,
         details: row.details,
         createdAt: row.created_at,
       })),

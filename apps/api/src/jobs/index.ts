@@ -1,7 +1,9 @@
 import { assignmentJob, confirmationJob } from '../collection/jobs';
 import { q, withTransaction } from '../db/tx';
+import { handoverJob } from '../handover/jobs';
 import { anonymizeUser } from '../identity/users';
 import { reconcileLedger } from '../ledger/reconcile';
+import { payoutJob } from '../payouts/jobs';
 import { generateWindows } from '../scheduling/windows';
 import { dailyAt, type Job } from './scheduler';
 
@@ -59,11 +61,13 @@ export const windowGenerationJob: Job = {
   },
 };
 
-/** Every job the worker runs. Phases 5 and 6 add the rest of DESIGN 5.8. */
+/** Every job the worker runs. Phase 6 adds the rest of DESIGN 5.8. */
 export const ALL_JOBS: readonly Job[] = [
   reconcileLedgerJob,
   guardianConsentCleanupJob,
   windowGenerationJob,
   assignmentJob,
   confirmationJob,
+  payoutJob,
+  handoverJob,
 ];

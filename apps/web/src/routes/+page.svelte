@@ -151,6 +151,18 @@
           </a>
         </li>
         <li>
+          <a class="option" href="/operator/pencairan">
+            <strong>{t('opspay.title')}</strong>
+            <span class="muted">{t('opspay.hint')}</span>
+          </a>
+        </li>
+        <li>
+          <a class="option" href="/operator/serah-terima">
+            <strong>{t('opshand.title')}</strong>
+            <span class="muted">{t('opshand.hint')}</span>
+          </a>
+        </li>
+        <li>
           <a class="option" href="/operator/pengaturan">
             <strong>{t('ops.settings_title')}</strong>
             <span class="muted">{t('ops.settings_hint')}</span>

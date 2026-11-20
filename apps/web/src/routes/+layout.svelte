@@ -15,10 +15,12 @@
   const isPublic = $derived(isPublicPath(page.url.pathname));
 
   /** Depositor pages with the bottom tabs (DESIGN 10.2). */
-  const DEPOSITOR_TABS = ['/', '/setor', '/riwayat', '/akun', '/harga', '/alamat'];
+  const DEPOSITOR_TABS = ['/', '/setor', '/saldo', '/riwayat', '/akun', '/harga', '/alamat'];
   const showNav = $derived(
     session.me?.mode === 'depositor' &&
-      (DEPOSITOR_TABS.includes(page.url.pathname) || page.url.pathname.startsWith('/penjemputan/')),
+      (DEPOSITOR_TABS.includes(page.url.pathname) ||
+        page.url.pathname.startsWith('/penjemputan/') ||
+        page.url.pathname.startsWith('/saldo/')),
   );
 
   onMount(() => {

@@ -49,3 +49,22 @@ export async function uploadPhoto(
     return false;
   }
 }
+
+/** Sends a compressed image to an API path that takes a raw JPEG body (a payout slip). */
+export async function putImage(path: string, blob: Blob, deviceId: string): Promise<boolean> {
+  try {
+    const res = await fetch(path, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'image/jpeg',
+        'X-Requested-With': 'setorsampah',
+        'X-Device-Id': deviceId,
+      },
+      credentials: 'same-origin',
+      body: blob,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}

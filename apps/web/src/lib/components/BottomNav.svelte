@@ -1,11 +1,12 @@
 <script lang="ts">
-  /** Depositor tabs (DESIGN 10.2). Saldo joins them with the balance screens in phase 5. */
+  /** Depositor tabs (DESIGN 10.2). */
   import { page } from '$app/state';
   import { t, type MessageKey } from '$lib/i18n';
 
   const TABS: Array<{ href: string; label: MessageKey }> = [
     { href: '/', label: 'nav.home' },
     { href: '/setor', label: 'nav.book' },
+    { href: '/saldo', label: 'nav.balance' },
     { href: '/riwayat', label: 'nav.history' },
     { href: '/akun', label: 'nav.account' },
   ];
@@ -33,7 +34,7 @@
     right: 0;
     bottom: 0;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: var(--color-surface);
     border-top: 1px solid var(--color-border);
     z-index: 1000;

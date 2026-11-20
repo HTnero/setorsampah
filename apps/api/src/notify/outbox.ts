@@ -19,6 +19,8 @@ const WHATSAPP_TEMPLATES = new Set<NotificationTemplate>([
   'pickup_expired',
   'price_drop',
   'booking_blocked',
+  'payout_paid',
+  'payout_cancelled',
 ]);
 
 export type NotificationTemplate =
@@ -37,7 +39,10 @@ export type NotificationTemplate =
   | 'pickup_failed'
   | 'confirmation_reminder'
   | 'pickup_expired'
-  | 'booking_blocked';
+  | 'booking_blocked'
+  | 'payout_requested'
+  | 'payout_paid'
+  | 'payout_cancelled';
 
 export async function enqueueNotification(
   db: Db,
