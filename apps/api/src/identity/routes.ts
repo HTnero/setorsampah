@@ -60,7 +60,7 @@ const DAY_MS = 24 * 60 * 60_000;
 const phoneField = z.string().transform((value, ctx) => {
   const phone = normalizePhone(value);
   if (!phone) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'not an Indonesian mobile number' });
+    ctx.addIssue({ code: 'custom', message: 'not an Indonesian mobile number' });
     return z.NEVER;
   }
   return phone;

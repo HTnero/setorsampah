@@ -2,6 +2,7 @@ import { assignmentJob, confirmationJob } from '../collection/jobs';
 import { q, withTransaction } from '../db/tx';
 import { handoverJob } from '../handover/jobs';
 import { anonymizeUser } from '../identity/users';
+import { cleanRateLimits } from '../lib/ratelimit';
 import { fraudJob } from '../oversight/fraud';
 import { reconcileLedger } from '../ledger/reconcile';
 import { payoutJob } from '../payouts/jobs';
@@ -63,6 +64,15 @@ export const windowGenerationJob: Job = {
 };
 
 /** Every job the worker runs. Phase 6 adds the rest of DESIGN 5.8. */
+/** Rate-limit windows older than a day, daily from 02:00 WIB (DESIGN 8.3). */
+export const rateLimitCleanupJob: Job = {
+  name: 'rate-limit-cleanup',
+  runKey: dailyAt('02:00', 'Asia/Jakarta'),
+  async run({ pool, now }) {
+    return { removed: await cleanRateLimits(pool, now) };
+  },
+};
+
 export const ALL_JOBS: readonly Job[] = [
   reconcileLedgerJob,
   guardianConsentCleanupJob,
@@ -72,4 +82,5 @@ export const ALL_JOBS: readonly Job[] = [
   payoutJob,
   handoverJob,
   fraudJob,
+  rateLimitCleanupJob,
 ];

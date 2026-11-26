@@ -4,18 +4,19 @@
  */
 import { writeFile } from 'node:fs/promises';
 import { pino } from 'pino';
-import { config } from './config';
+import { checkProductionConfig, config } from './config';
 import { createPool } from './db/pool';
 import { ALL_JOBS } from './jobs';
 import { runDueJobs } from './jobs/scheduler';
 import { loggerOptions } from './logger';
 import { dispatchNotifications } from './notify/dispatch';
-import { httpSender } from './notify/messages';
+import { senderFromConfig } from './notify/sender';
 import { webPushSender } from './notify/webpush';
 
 const log = pino(loggerOptions(process.env.SERVICE_NAME ?? 'worker'));
+checkProductionConfig();
 const pool = createPool();
-const sender = httpSender(config.notifyBaseUrl);
+const sender = senderFromConfig();
 const push = webPushSender(config.vapid);
 let ticking = false;
 

@@ -6,6 +6,7 @@ import Fastify, {
 } from 'fastify';
 import { apiError } from '@setorsampah/shared';
 import { registerAuth } from './http/auth';
+import { registerRateLimits } from './lib/ratelimit';
 import type { Services } from './http/services';
 import { bookingRoutes } from './booking/routes';
 import { adminCatalogRoutes } from './catalog/admin-routes';
@@ -23,12 +24,21 @@ import { oversightRoutes } from './oversight/routes';
 
 export type HealthCheck = () => Promise<void>;
 
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Every route registered, for the tenant-isolation and contract tests (stage 7.3). */
+    routeList: Array<{ method: string; url: string }>;
+  }
+}
+
 export interface AppOptions {
   /** Named dependency checks run by GET /healthz, for example the database. */
   checks: Record<string, HealthCheck>;
   logger?: FastifyServerOptions['logger'];
   version?: string;
   checkTimeoutMs?: number;
+  /** Behind a reverse proxy, take the client's address from X-Forwarded-For. */
+  trustProxy?: boolean;
   /** Database, messaging and clock. Without them only /healthz and /v1/meta exist. */
   services?: Services;
 }
@@ -56,6 +66,13 @@ export function buildApp(options: AppOptions): FastifyInstance {
     // Reuse an incoming X-Request-Id (from a proxy) or create one.
     requestIdHeader: 'x-request-id',
     genReqId: () => randomUUID(),
+    trustProxy: options.trustProxy ?? false,
+  });
+
+  const routeList: Array<{ method: string; url: string }> = [];
+  app.decorate('routeList', routeList);
+  app.addHook('onRoute', (route) => {
+    for (const method of [route.method].flat()) routeList.push({ method, url: route.url });
   });
 
   app.addHook('onRequest', async (request, reply) => {
@@ -89,6 +106,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
 
   if (options.services) {
     registerAuth(app, options.services);
+    registerRateLimits(app, options.services);
     identityRoutes(app, options.services);
     adminCatalogRoutes(app, options.services);
     settingsRoutes(app, options.services);

@@ -9,6 +9,10 @@
   import { t } from '$lib/i18n';
   import type { LatLng } from '$lib/booking';
 
+  const TILE_URL: string =
+    import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const TILE_ATTRIBUTION: string = import.meta.env.VITE_TILE_ATTRIBUTION || '© OpenStreetMap';
+
   interface Props {
     label: string;
     center: LatLng;
@@ -83,10 +87,9 @@
         L = leaflet;
         map = leaflet.map(container).setView([center.lat, center.lng], 16);
         leaflet
-          .tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap',
-          })
+          // Production sets a tile provider at build time (stage 7.5); OpenStreetMap's own
+          // tiles are for development and light use only.
+          .tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION })
           .addTo(map);
         map.on('click', (event: Leaflet.LeafletMouseEvent) => {
           const tapped = { lat: event.latlng.lat, lng: event.latlng.lng };

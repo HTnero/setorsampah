@@ -1,0 +1,14 @@
+# Keeps images small and secrets out of them (stage 7.4).
+**/node_modules
+**/.svelte-kit
+**/build
+**/dist
+**/coverage
+logs
+backups
+.git
+.env
+.env.*
+!.env.example
+!.env.prod.example
+**/*.log

@@ -8,3 +8,9 @@ logs/
 *.log
 .DS_Store
 Thumbs.db
+# Production settings and storage keys (stage 7.4): generated per server, never committed.
+.env.*
+!.env.example
+!.env.prod.example
+infra/compose/seaweedfs/*.local.json
+backups/

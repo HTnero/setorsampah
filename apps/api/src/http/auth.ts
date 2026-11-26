@@ -137,7 +137,7 @@ export function actorOf(auth: AuthContext): Actor {
 }
 
 /** Validates a request body or parameters; 400 with the problems listed otherwise. */
-export function parse<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown): T {
+export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value ?? {});
   if (result.success) return result.data;
   throw new AppError(400, 'VALIDATION_FAILED', 'error.validation_failed', {

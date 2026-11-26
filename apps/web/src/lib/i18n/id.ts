@@ -22,6 +22,7 @@ export const id = {
 
   'error.not_found': 'Halaman atau data tidak ditemukan.',
   'error.internal': 'Terjadi kendala. Coba lagi.',
+  'error.rate_limited': 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
   'error.validation_failed': 'Isian belum lengkap atau tidak sesuai.',
   'error.request_failed': 'Permintaan tidak dapat diproses.',
   'error.forbidden': 'Anda tidak punya akses untuk tindakan ini.',

@@ -104,6 +104,9 @@ Add-Result 'db-ready' $dbReady $dbDetail ([math]::Round(((Get-Date) - $t0).Total
 $null = Invoke-Step 'test' "$compose run --rm tools npm test"
 $null = Invoke-Step 'build-web' "$compose run --rm tools npm run build:check"
 
+# Known vulnerabilities in production dependencies (stage 7.3); high and critical fail.
+$null = Invoke-Step 'audit' "$compose run --rm tools npm audit --omit=dev --audit-level=high"
+
 if (-not $SkipStart) {
     # --- 4. Start the stack fresh (data volumes are kept) ---------------------
     $null = Invoke-Step 'down' "$compose down --remove-orphans"
@@ -190,6 +193,12 @@ if (-not $SkipStart) {
     $http.Dispose()
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
     Add-Result 'smoke' $smokeOk "$($checks.Count) checks" $secs
+
+    # --- Stage 7.4: backup restore test and the production-like stack -----------
+    if ($Stage -like '7*') {
+        $null = Invoke-Step 'restore-test' 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\restore-test.ps1'
+        $null = Invoke-Step 'prod-check' 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prod-check.ps1'
+    }
 
     # --- 7. Snapshot of the running stack -------------------------------------
     $null = Invoke-Step 'status' "$compose ps -a"

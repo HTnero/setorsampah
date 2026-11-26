@@ -447,3 +447,43 @@ Started 2026-11-20 15:05 WIB, after phase 5. Written in two parts, each verified
 ---
 
 **Phase 6 complete:** 2026-11-20 16:34 WIB. Every PRD 8.7 and 8.8 criterion the API can check passes as a test, and every PRD 2.2 metric is computed from events in a test. The 360 px layout and the three browser criteria of 8.8 are left for phase 7.
+
+---
+
+## Phase 7: Hardening and pilot readiness
+
+Started 2026-11-26, about 23:00 WIB, after phase 6. Written in three parts: performance and security (7.1, 7.3), the production stack and providers (7.4, 7.5), then the browser checks and the pilot material (7.2, 7.6).
+
+### Stages 7.1 and 7.3 to 7.5: Budget, security, production stack and providers
+
+- Started: 2026-11-26, about 23:00 WIB · Finished: 2026-11-27 00:48 WIB
+- Goal: PRD 6.1 (budget), 8.7 (isolation), 9 (backups); DESIGN 3.2, 8.3, 9, 12
+- Changes:
+  - `scripts/check-bundle-size.mjs`: the 300 KB budget now measures what a first visit downloads (`/`, `/masuk`, `/daftar`: the app shell, the entry chunks, the layout and the route, from the Vite manifest), with the whole build printed for information
+  - `db/migrations/0010_rate_limits.sql` and `apps/api/src/lib/ratelimit.ts`: fixed-window limits kept in Postgres, per IP, device, user or email, on OTP requests and checks, registration, PIN login, setup and reset, phone change, guardian OTP, staff login and payout requests; 429 `RATE_LIMITED` with `Retry-After` and "Terlalu banyak percobaan"; a daily clean-up job; `TRUST_PROXY` so the IP is the client's behind Caddy
+  - `apps/api/src/security/security.test.ts`: an operator and a collector of a second bank sampah call **every** staff route in the route table with the first bank sampah's ids; none succeeds or returns those ids, and the first bank sampah's records are unchanged. No staff response carries a pickup code or its ciphertext. The rate limits are tested
+  - `verify.ps1`: `npm audit --omit=dev --audit-level=high`; in stage 7, `restore-test` and `prod-check`
+  - **zod 3 → 4** for GHSA-mrhx-c7xc-m3w5 (memory exhaustion on oversized collections; fixed only in 4.6.6): `parse()` takes `z.ZodType<T>`, the phone check uses `code: 'custom'`
+  - `infra/docker/api.Dockerfile` (one image for the API, worker and migrations), `web.Dockerfile` (the PWA built and served by Caddy), `Caddyfile` (automatic HTTPS, HSTS and other headers, `/v1` proxied with a 2 MB body limit, immutable caching for hashed files)
+  - `infra/compose/docker-compose.prod.yml`: required secrets, `COOKIE_SECURE`, no published database or storage ports, WAL archiving, and a `backup` service (`backup.sh`: nightly `pg_dump` kept 7 days, weekly `pg_basebackup` and WAL kept 14 days)
+  - `scripts/generate-secrets.mjs` (fresh `.env.prod`, VAPID pair and storage keys), `.env.prod.example`, `.dockerignore`
+  - `scripts/restore-test.ps1`: dump, restore into a scratch database, compare every table's rows and every balance against its ledger entries
+  - `scripts/prod-check.ps1`: builds and starts the production stack on ports 8080 and 8443 with fresh secrets, checks HTTPS, the API behind the proxy, the SPA fallback, the headers, the redirect and the first backup, then removes it
+  - `config.ts`: `checkProductionConfig()`; the API and the worker refuse to start in production with a development secret or with insecure cookies
+  - `notify/providers.ts`: WhatsApp Cloud API (`setorsampah_<template>`, the OTP as an authentication template) and Twilio SMS behind `NOTIFY_PROVIDER=live`; `lib/kms.ts`: the data key unwrapped by Google Cloud KMS (`KMS_PROVIDER=gcp`)
+  - `MapView.svelte`: tile server from `VITE_TILE_URL` and `VITE_TILE_ATTRIBUTION` at build time
+  - `docs/RUNBOOK.md`: deployment, updates, providers and templates, KMS, backups, restore and point-in-time recovery, monitoring, phone testing over HTTPS
+  - tests: `security.test.ts` (7), `providers.test.ts` (5: WhatsApp, SMS, fallback, missing settings, KMS), `config.test.ts` (1)
+- Checked before the run, in Claude's workspace: the restore test's SQL runs; the API type-checks with the new files; the secrets generator writes valid settings.
+- Verification:
+  - Run `20261127-001411` (719 s) failed 4 steps. The isolation test flagged the price history route, which takes a platform-wide category id and answers with the caller's own (empty) history, so the test now lists it as a shared id. The typecheck failure was a method type in the same test. The audit found the zod advisory. The production web image lacked `tsconfig.base.json`.
+  - Run `20261127-003340` (334 s): every step passed except `prod-check`. Tests 281 of 281 (24 shared, 226 API, 31 web); first load 73.6 KB (`/`), 73.3 KB (`/masuk`) and 76.8 KB (`/daftar`) of 300 KB; audit clean; restore test passed.
+  - `prod-check.ps1` on its own, twice: storage restarted with "permission denied" on its settings file, which the generator had written as 0600 while SeaweedFS runs as its own user (now 0644; the runbook says to keep the checkout private). Then every check passed, including the first dump and base backup.
+- Decisions and issues:
+  - **Budget scope.** PRD 6.1 is about the first load on a slow phone, so the budget measures first-load routes; operator and admin screens load on demand. The whole build (255.7 KB) is still printed.
+  - **Code entry** already allows 3 attempts per pickup (D-9), so there is no extra collector-wide limit on it.
+  - **No Content-Security-Policy yet:** SvelteKit's inline start-up script needs a hash per build; listed in the runbook (section 9).
+  - **The API runs its TypeScript with `tsx`** in production too: one source of truth and no build step, at the cost of a slightly larger image.
+  - **OpenStreetMap's own tiles** are not for production traffic; the pilot needs a tile provider before launch.
+  - **Provider accounts** (WhatsApp templates, Twilio, KMS) aren't part of the check; `prod-check` sends messages nowhere.
+- Commit: the commit titled "Stages 7.1 and 7.3 to 7.5: Budget, security, production stack and providers"

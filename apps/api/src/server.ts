@@ -1,21 +1,23 @@
 import { buildApp } from './app';
-import { config } from './config';
+import { checkProductionConfig, config } from './config';
 import { createPool } from './db/pool';
-import { createLocalEncryptor } from './lib/crypto';
+import { encryptorFromConfig } from './lib/kms';
 import { s3PhotoStore } from './lib/photos';
 import { loggerOptions } from './logger';
-import { httpSender } from './notify/messages';
+import { senderFromConfig } from './notify/sender';
 
+checkProductionConfig();
 const pool = createPool();
 const photos = s3PhotoStore(config.s3);
 
 const app = buildApp({
   logger: loggerOptions(process.env.SERVICE_NAME ?? 'api'),
   version: config.version,
+  trustProxy: config.trustProxy,
   services: {
     pool,
-    sender: httpSender(config.notifyBaseUrl),
-    encryptor: createLocalEncryptor(config.encryptionKey),
+    sender: senderFromConfig(),
+    encryptor: await encryptorFromConfig(),
     photos,
     clock: () => new Date(),
     settings: {
