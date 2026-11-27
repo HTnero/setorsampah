@@ -106,5 +106,5 @@
     </div>
   </form>
 
-  <p class="small"><a href="/admin/masuk">{t('login.staff_link')}</a></p>
+  <p class="small link-row"><a href="/admin/masuk">{t('login.staff_link')}</a></p>
 </main>

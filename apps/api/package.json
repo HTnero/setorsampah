@@ -9,7 +9,8 @@
     "migrate": "tsx src/db/migrate.ts",
     "seed": "tsx src/db/seed-cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pilot": "tsx src/db/pilot-cli.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",

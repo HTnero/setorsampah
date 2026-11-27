@@ -105,5 +105,5 @@
     </button>
   </form>
 
-  <p class="small"><a href="/masuk">{t('admin.phone_link')}</a></p>
+  <p class="small link-row"><a href="/masuk">{t('admin.phone_link')}</a></p>
 </main>

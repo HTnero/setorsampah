@@ -226,6 +226,30 @@ services:
     profiles: ['tools']
     command: ['npm', '--version']
 
+  # Browser tests (stage 7.2): the built PWA in Chromium on a 360 px screen, against this
+  # stack's API and notify-sink. Not started by `up`; scripts/verify.ps1 runs it after
+  # `npm run build:web`:
+  #   docker compose ... run --rm e2e
+  # The image's Playwright version must match @playwright/test in apps/web/package.json.
+  e2e:
+    <<: *node
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    profiles: ['e2e']
+    working_dir: /app/apps/web
+    ipc: host
+    environment:
+      <<: *node-env
+      API_PROXY_TARGET: http://api:3000
+      E2E_API_URL: http://api:3000
+      E2E_NOTIFY_URL: http://notify-sink:8025
+      CI: 'true'
+    command: ['npm', 'run', 'e2e']
+    depends_on:
+      api:
+        condition: service_healthy
+      notify-sink:
+        condition: service_healthy
+
 volumes:
   pgdata:
   storage:

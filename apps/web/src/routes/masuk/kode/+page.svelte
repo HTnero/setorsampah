@@ -123,6 +123,6 @@
       onResend={(channel) => void resend(channel)}
     />
 
-    <p class="small"><a href="/masuk">{t('otp.change_number')}</a></p>
+    <p class="small link-row"><a href="/masuk">{t('otp.change_number')}</a></p>
   {/if}
 </main>

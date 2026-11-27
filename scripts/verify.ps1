@@ -194,8 +194,10 @@ if (-not $SkipStart) {
     $secs = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
     Add-Result 'smoke' $smokeOk "$($checks.Count) checks" $secs
 
-    # --- Stage 7.4: backup restore test and the production-like stack -----------
+    # --- Stage 7: browser tests, backup restore test, production-like stack -------
     if ($Stage -like '7*') {
+        # Browser tests on the built PWA (stage 7.2); needs build-web above.
+        $null = Invoke-Step 'e2e' "$compose run --rm e2e"
         $null = Invoke-Step 'restore-test' 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\restore-test.ps1'
         $null = Invoke-Step 'prod-check' 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts\prod-check.ps1'
     }

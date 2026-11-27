@@ -38,7 +38,16 @@ The pilot runs on one Linux server with Docker. DESIGN 3.2 plans managed contain
    ```
 
    Every service should be `healthy` within a few minutes. Caddy gets the certificate on the first request to the domain.
-5. Create the first platform admin and the first bank sampah: see the pilot checklist (`docs/PILOT_CHECKLIST.md`, stage 7.6).
+5. Load the waste categories and create the first platform admin, then set up the bank sampah in the web admin (`docs/PILOT_CHECKLIST.md`, part A):
+
+   ```sh
+   docker compose --env-file .env.prod -f infra/compose/docker-compose.prod.yml run --rm api \
+     node_modules/.bin/tsx apps/api/src/db/pilot-cli.ts categories
+   docker compose --env-file .env.prod -f infra/compose/docker-compose.prod.yml run --rm api \
+     node_modules/.bin/tsx apps/api/src/db/pilot-cli.ts admin --email <email> --name "<name>"
+   ```
+
+   The admin's password and authenticator secret are printed once.
 
 The API and the worker refuse to start in production with a development secret or with `COOKIE_SECURE` off.
 
@@ -124,7 +133,7 @@ docker compose ... start api worker
 - `docker compose ... ps` and `docker compose ... logs -f api worker`: JSON logs, personal data redacted (DESIGN 8.3).
 - `https://<domain>/healthz`: database, storage and photo bucket.
 - Problems the app raises itself: `system_alerts` (ledger mismatch, payouts unpaid after 7 days) and the admin's fraud flags. Check both daily during the pilot.
-- `scripts/check-bundle-size.mjs` and the Lighthouse run (stage 7.1) keep the first load under 300 KB.
+- `scripts/check-bundle-size.mjs` keeps the first load under 300 KB, and `apps/web/e2e/perf.spec.ts` times it on a throttled phone profile (stage 7.1).
 
 ## 7. Testing on a phone over HTTPS
 

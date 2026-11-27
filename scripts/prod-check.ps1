@@ -65,6 +65,14 @@ Check 'http redirects to https' ($redirect -eq '308' -or $redirect -eq '301') "-
 Start-Sleep -Seconds 10
 $dumps = (& docker @dc exec -T backup sh -c 'ls /backups/dump; ls /backups/base' 2>&1 | Out-String)
 Check 'first backup written' ($dumps -like '*.dump*') ($dumps.Trim() -replace '\s+', ' ')
+# Starting a real deployment (stage 7.6): the category catalogue and a first admin.
+$pilot = @('run', '--rm', 'api', 'node_modules/.bin/tsx', 'apps/api/src/db/pilot-cli.ts')
+$cats = (& docker @dc @pilot categories 2>&1 | Out-String)
+Check 'pilot: categories loaded' ($LASTEXITCODE -eq 0 -and $cats -like '*Waste categories added: 6*') ''
+# The output holds the new admin's password, so it isn't shown.
+$admin = (& docker @dc @pilot admin --email admin@prodcheck.test --name 'Admin Uji' 2>&1 | Out-String)
+Check 'pilot: first admin created' ($LASTEXITCODE -eq 0 -and $admin -like '*Platform admin created: admin@prodcheck.test*') ''
+
 Write-Host '==> containers and logs'
 & docker @dc ps -a 2>&1 | Write-Host
 foreach ($svc in 'storage', 'postgres') {

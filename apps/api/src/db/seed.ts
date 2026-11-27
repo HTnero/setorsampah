@@ -28,7 +28,8 @@ const SERVICE_AREA =
   'SRID=4326;POLYGON((106.7800 -6.1790, 106.8000 -6.1790, 106.8000 -6.1590, 106.7800 -6.1590, 106.7800 -6.1790))';
 const DEPOSITOR_PIN = 'SRID=4326;POINT(106.7920 -6.1680)';
 
-const CATEGORIES = [
+/** The waste category catalogue (PRICE-1), with demo prices per kg. */
+export const CATEGORIES = [
   {
     id: '5e3d0000-0000-4000-8000-0000000000c1',
     code: 'pet',

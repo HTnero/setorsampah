@@ -123,7 +123,10 @@
       {#if table.rows.length === 0}
         <p class="muted small">{t('report.empty')}</p>
       {:else}
-        <div class="table-scroll">
+        <!-- A wide table scrolls sideways inside its box; keyboard users need to reach it
+             (WCAG 2.1.1, axe scrollable-region-focusable). -->
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div class="table-scroll" role="region" aria-labelledby="report-{name}" tabindex="0">
           <table class="small tabular">
             <thead>
               <tr>
@@ -151,6 +154,11 @@
 <style>
   .table-scroll {
     overflow-x: auto;
+  }
+
+  .table-scroll:focus-visible {
+    outline: 3px solid var(--color-info);
+    outline-offset: 2px;
   }
 
   table {

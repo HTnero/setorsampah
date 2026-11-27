@@ -6,3 +6,5 @@ coverage/
 logs/
 docs/
 package-lock.json
+test-results/
+apps/web/e2e/.state/

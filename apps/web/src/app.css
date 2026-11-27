@@ -120,6 +120,13 @@ a {
   font-size: var(--font-small);
 }
 
+/* A link on a line of its own is a touch target like a button (PRD 9). */
+.link-row a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+
 .step {
   font-size: var(--font-small);
   font-weight: 600;
@@ -183,6 +190,15 @@ a {
 .field {
   display: grid;
   gap: var(--space-1);
+}
+
+/* A file input's built-in text is wider than a 360 px screen leaves; let controls shrink
+   to the column instead of widening the page (PRD 8.7). */
+.field,
+.field input,
+.field textarea,
+.field select {
+  min-width: 0;
 }
 
 .field label,

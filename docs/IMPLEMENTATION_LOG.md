@@ -487,3 +487,37 @@ Started 2026-11-26, about 23:00 WIB, after phase 6. Written in three parts: perf
   - **OpenStreetMap's own tiles** are not for production traffic; the pilot needs a tile provider before launch.
   - **Provider accounts** (WhatsApp templates, Twilio, KMS) aren't part of the check; `prod-check` sends messages nowhere.
 - Commit: the commit titled "Stages 7.1 and 7.3 to 7.5: Budget, security, production stack and providers"
+
+### Stages 7.2 and 7.6: Browser tests, accessibility and pilot material
+
+- Started: 2026-11-27 00:55 WIB · Finished: 2026-11-27 08:46 WIB
+- Goal: PRD 8.7 (360 px), 8.8 (install, offline list, logout block), 9 (accessibility, load times); IMPLEMENTATION_PLAN 6 (browser tests of the main flows); PRD 8 acceptance checklist
+- Changes:
+  - `apps/web/e2e/`, `playwright.config.ts`: Playwright 1.63 in Chromium at 360 px against the built PWA (`vite preview`, `/v1` proxied to the API), run by a new `e2e` compose service (`mcr.microsoft.com/playwright:v1.63.0-noble`) after the web build in stage 7 verification
+    - `global-setup.ts` makes, through the API, a new depositor (completed pickup, balance, cash payout request, a second pickup assigned) and a new collector, and signs in the demo operator and admin (TOTP computed in the test); codes come from notify-sink
+    - `screens.spec.ts`: 42 screens across the four roles and signed-out, each checked for sideways scrolling, text of 16 px (nothing under the 14 px small size), 44 px touch targets (controls and links standing alone), and axe-core WCAG 2.1 A and AA
+    - `flows.spec.ts`: registering (phone, code, details, PIN twice) and booking in three steps in the app, with the same checks on each step
+    - `pwa.spec.ts`: Chrome reports no installability errors; the collector's list opens offline from the service worker with the offline banner; an offline "Mulai" blocks logout with the count, then syncs when back online
+    - `perf.spec.ts`: Lighthouse's mobile profile (150 ms, 1.6 Mbit/s, CPU ×4): first load under 3 s, later loads under 1.5 s
+  - PNG icons (192, 512, maskable 512) and an Apple touch icon; manifest `id`
+  - Fixes found by the tests:
+    - **Logout could discard unsynced work** when Akun was opened directly after a reload offline: the count was the in-memory one, still 0. `unsynced()` now reads the outbox and photo store (COLL-6)
+    - a file input's built-in text widened forms to 369 px: `.field` controls may shrink (`min-width: 0`)
+    - report tables that scroll sideways are focusable regions
+    - links standing alone on sign-in screens are 44 px targets (`.link-row`)
+  - `apps/api/src/db/pilot.ts`, `pilot-cli.ts` (`npm run pilot`): the first platform admin with a random password and authenticator secret shown once, and the category catalogue without prices; `prod-check.ps1` runs both in the production image
+  - `docs/PILOT_CHECKLIST.md`: pilot set-up steps, every PRD 8 criterion with its automated test and a check by hand, PRD 9 checks, sign-off; `docs/DEMO_SCRIPT.md`: a 15-minute walkthrough of one pickup across the four roles
+- Checked before the run, in Claude's workspace: the page checks on the built public screens in a local Chromium; installability, the offline shell and load times against a static copy of the build; the test code type-checks against Playwright's types.
+- Verification:
+  - Run `20261127-013837` (614 s) failed `e2e` only: 41 of 46 passed. The failures were the logout bug, the 369 px forms (booking review, "Laporkan masalah") and the report tables.
+  - Run `20261127-083150` (729 s, all steps passed): tests 284 of 284 (24 shared, 229 API, 31 web); browser tests 46 of 46; load times 1.66 s first and 0.58 s later; first load 73.8 KB of 300 KB; production check passed, including `pilot-cli`.
+- Decisions and issues:
+  - **Load times are measured against `vite preview`**, which doesn't compress; production (Caddy, zstd or gzip) sends about a third of the bytes.
+  - **Installability is Chrome's own check** (`Page.getInstallabilityErrors`); opening full-screen from the icon on a real Android phone and an iPhone stays in the checklist as a check by hand (U-8.8.3), as do push on real phones (U-8.8.1).
+  - **Each browser test run adds a depositor, a collector and their pickups** to the development database.
+  - **The demo seed is the acceptance data.** For a real deployment, `pilot-cli` creates only what the app can't: the first admin and the catalogue; everything else is set up in the web admin.
+- Commit: the commit titled "Stages 7.2 and 7.6: Browser tests, accessibility and pilot material"
+
+---
+
+**Phase 7 complete:** 2026-11-27 08:46 WIB. The production-like stack runs from `docker-compose.prod.yml` with backups and a tested restore; every PRD section 8 criterion has an automated test (API or browser) and a check by hand in `docs/PILOT_CHECKLIST.md`; PRD 9's load, size, accessibility and security requirements are checked on every stage 7 run. Still to do by hand before a pilot: push and installing on real phones over HTTPS, provider accounts (WhatsApp templates, SMS, map tiles), off-site backup copies, and a Content-Security-Policy (`docs/RUNBOOK.md` section 9).

@@ -120,6 +120,15 @@ async function counts(): Promise<void> {
   collector.photosPending = (await db.all<StoredPhoto>('photos')).length;
 }
 
+/**
+ * Actions and photos still on this phone, read from storage: right even on a screen
+ * opened straight from a reload, before the collector list has loaded (COLL-6).
+ */
+export async function unsynced(): Promise<number> {
+  await counts();
+  return collector.pending + collector.photosPending;
+}
+
 /** The price the bank sampah set for a category at a moment, from the cached list (D-14). */
 export function priceOn(categoryId: string, at: Date): number | null {
   const entry = collector.catalog.find((c) => c.id === categoryId);
