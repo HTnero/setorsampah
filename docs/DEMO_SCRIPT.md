@@ -21,6 +21,9 @@ One pickup from booking to payout, seen by all four roles. Everything runs on on
    | 4 | Platform admin | http://localhost:5173/admin/masuk | admin@setorsampah.test / `admin-demo-2026!`, code from an authenticator app with the secret `JBSWY3DPEHPK3PXP` |
 
 3. Keep **notify-sink** open at http://localhost:8025: it shows every WhatsApp and SMS message the app sends, including the sign-in codes.
+   - **Admin code without a phone:** `docker compose --env-file .env -f infra/compose/docker-compose.yml exec api node scripts/totp.mjs` prints the admin's current 6-digit code and a new one every 30 seconds (Ctrl+C stops it). An authenticator app works too: add an account by setup key, `JBSWY3DPEHPK3PXP`, time-based.
+   - **PINs:** after the browser tests or the recorded demo have run, Sari and Budi already have the PIN `418273`. On a fresh database they set one on first sign-in.
+   - **Forgotten PIN:** the depositor taps **Lupa PIN?** on the PIN screen. With no balance she sets a new one straight away; with a balance the request waits for the operator under **Permintaan reset PIN** (`/operator/reset-pin`), which stays empty until someone asks.
 4. In windows 1 and 2, open the browser's device toolbar and choose a 360 px wide phone.
 5. Have a small photo on the laptop to use as the scale photo.
 
@@ -29,7 +32,7 @@ One pickup from booking to payout, seen by all four roles. Everything runs on on
 ### 1. Sari books a pickup (window 1, 2 minutes)
 
 - Home shows the bank sampah's prices and the pickup fee.
-- **Setor Sampah** → add 3 kg of PET bottles and 1 kg of cardboard. The estimate updates, labelled as an estimate, with the Rp 2.000 fee taken off.
+- **Setor Sampah** → add 4,5 kg of PET bottles and 1 kg of cardboard. The estimate updates, labelled as an estimate, with the Rp 2.000 fee taken off.
 - Pick today or tomorrow and an open window → **Pesan**.
 - Point out the 4-digit **pickup code**: only Sari ever sees it; the collector's phone never receives it.
 
@@ -42,7 +45,7 @@ One pickup from booking to payout, seen by all four roles. Everything runs on on
 
 - **Hari ini** shows the pickup with the address and landmark.
 - Turn the connection off (device toolbar → Offline). The app still opens, says it's offline, and keeps the list.
-- **Mulai** → **Tiba** → **Timbang**: enter 3,2 kg PET and 1,1 kg cardboard, add the scale photo, submit. The total, fee and net are shown to show Sari.
+- **Mulai** → **Tiba** → **Timbang**: enter 4,2 kg PET and 1,1 kg cardboard (Rp 13.975, minus the Rp 2.000 fee: Rp 11.975, enough for the Rp 10.000 payout in step 5), add the scale photo, submit. The total, fee and net are shown to show Sari.
 - Sari reads out her code; Budi enters it. The pickup shows **Menunggu verifikasi**: nothing is credited yet.
 - Try **Akun** → **Keluar**: it's blocked, with the number of actions waiting.
 - Turn the connection back on. The queue syncs, the server checks the code, and the pickup becomes **Selesai**.

@@ -521,3 +521,17 @@ Started 2026-11-26, about 23:00 WIB, after phase 6. Written in three parts: perf
 ---
 
 **Phase 7 complete:** 2026-11-27 08:46 WIB. The production-like stack runs from `docker-compose.prod.yml` with backups and a tested restore; every PRD section 8 criterion has an automated test (API or browser) and a check by hand in `docs/PILOT_CHECKLIST.md`; PRD 9's load, size, accessibility and security requirements are checked on every stage 7 run. Still to do by hand before a pilot: push and installing on real phones over HTTPS, provider accounts (WhatsApp templates, SMS, map tiles), off-site backup copies, and a Content-Security-Policy (`docs/RUNBOOK.md` section 9).
+
+---
+
+### After phase 7: sync fix, demo video and screenshots (2026-11-27)
+
+- Changes:
+  - **Fix: the collector's queue stopped syncing after a sync attempted offline.** The run returned early and never cleared `syncing`, so nothing was sent again until the app was reopened. `sync()` now checks `navigator.onLine` before starting a run (`apps/web/src/lib/collector/queue.svelte.ts`). `pwa.spec.ts` now goes back to the list after reconnecting instead of reloading, so it covers this.
+  - **Test fix:** the booking test read the day buttons with `all()` before they were drawn, so after the day's last booking cutoff it found no open window. It now waits for them; the capture and demo scripts had the same bug.
+  - `npm run demo:video` (`apps/web/playwright.demo.config.ts`, `e2e/demo/`): records the demo of one pickup across the four roles into `demos/raw/` (gitignored). The `e2e` compose service relays notify-sink to `localhost:8025` for it (`DEMO_RELAY`).
+  - `npm run capture` (`apps/web/playwright.capture.config.ts`, `e2e/capture/`): screenshots of the main screens into `logs/capture/`.
+  - `scripts/totp.mjs`: prints the demo admin's current sign-in code, for demos without an authenticator app.
+  - `docs/DEMO_SCRIPT.md`: weights that leave enough for the Rp 10.000 payout (4,2 kg PET and 1,1 kg cardboard); the admin code, the PINs and how a forgotten PIN is reset.
+- Verification: run `20261127-135402` (720 s, all steps passed), browser tests 46 of 46.
+- Commit: the commit titled "After phase 7: Collector sync fix, demo recording and screenshots"

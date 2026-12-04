@@ -82,8 +82,11 @@ test('a new depositor registers and books a pickup', async ({ page, context }) =
   for (let tap = 0; tap < 8; tap += 1) await more.click();
   await page.getByRole('button', { name: 'Lanjut' }).click();
 
-  // Step 2: the first open window, on the first day that has one.
+  // Step 2: the first open window, on the first day that has one. `all()` does not wait,
+  // so the day chips must be on screen first; late in the day, today has no open window.
   const open = page.locator('button.option:not([disabled])').first();
+  await page.locator('button.day-chip').first().waitFor();
+  await settled(page);
   for (const day of await page.locator('button.day-chip').all()) {
     if (await open.isVisible().catch(() => false)) break;
     await day.click();

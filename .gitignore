@@ -17,3 +17,5 @@ backups/
 # Browser test output and saved sign-ins (stage 7.2).
 test-results/
 apps/web/e2e/.state/
+# Recorded demo videos (scenes and MP4s); upload them, don't commit them.
+demos/

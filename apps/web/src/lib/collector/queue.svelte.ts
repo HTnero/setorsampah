@@ -287,8 +287,10 @@ let syncing: Promise<void> | null = null;
 
 /** Sends the queue in order, 50 actions at a time, then any photos (DESIGN 6.1). */
 export function sync(): Promise<void> {
+  // Checked before a run starts: a run that returned early would never clear `syncing`,
+  // and nothing would be sent again until the app was reopened.
+  if (!navigator.onLine) return syncing ?? Promise.resolve();
   syncing ??= (async () => {
-    if (!navigator.onLine) return;
     collector.syncing = true;
     try {
       for (;;) {

@@ -242,12 +242,16 @@ services:
       API_PROXY_TARGET: http://api:3000
       E2E_API_URL: http://api:3000
       E2E_NOTIFY_URL: http://notify-sink:8025
+      # `npm run demo:video` reaches notify-sink at the laptop's address.
+      DEMO_RELAY: 8025=notify-sink:8025
       CI: 'true'
     command: ['npm', 'run', 'e2e']
     depends_on:
       api:
         condition: service_healthy
       notify-sink:
+        condition: service_healthy
+      web:
         condition: service_healthy
 
 volumes:

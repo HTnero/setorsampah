@@ -79,9 +79,10 @@ test.describe('collector without a connection', () => {
     await expect(page.getByRole('alert')).toContainText('Masih ada 1 data yang belum tersinkron');
     await expect(page).toHaveURL(/\/akun$/);
 
-    // Back online, the waiting action reaches the server.
+    // Back online, the waiting action reaches the server by itself: no reload, just
+    // back to the list (a sync tried while offline once left the queue stuck).
     await context.setOffline(false);
-    await page.goto('/petugas');
+    await page.goBack();
     await expect
       .poll(
         async () => {

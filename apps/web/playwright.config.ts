@@ -9,6 +9,9 @@ const PORT = 4173;
 
 export default defineConfig({
   testDir: 'e2e',
+  // Screenshots and the demo recording run on their own (playwright.capture.config.ts,
+  // playwright.demo.config.ts).
+  testIgnore: ['capture/**', 'demo/**'],
   // One worker: the tests share the development database and its rate limits.
   workers: 1,
   fullyParallel: false,
