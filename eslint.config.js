@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/build/**',
       '**/dist/**',
       '**/.svelte-kit/**',
+      '.vercel/**',
       'apps/web/**',
       'docs/**',
       'logs/**',

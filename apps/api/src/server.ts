@@ -2,21 +2,22 @@ import { buildApp } from './app';
 import { checkProductionConfig, config } from './config';
 import { createPool } from './db/pool';
 import { encryptorFromConfig } from './lib/kms';
-import { s3PhotoStore } from './lib/photos';
+import { pgPhotoStore, s3PhotoStore } from './lib/photos';
 import { loggerOptions } from './logger';
 import { senderFromConfig } from './notify/sender';
 
 checkProductionConfig();
-const pool = createPool();
-const photos = s3PhotoStore(config.s3);
+const pool = createPool(config.databaseUrl, config.dbPoolMax);
+const photos = config.photoStore === 'db' ? pgPhotoStore(pool) : s3PhotoStore(config.s3);
 
 const app = buildApp({
   logger: loggerOptions(process.env.SERVICE_NAME ?? 'api'),
   version: config.version,
   trustProxy: config.trustProxy,
+  demoMessages: config.notifyProvider === 'demo',
   services: {
     pool,
-    sender: senderFromConfig(),
+    sender: senderFromConfig(pool),
     encryptor: await encryptorFromConfig(),
     photos,
     clock: () => new Date(),
@@ -31,10 +32,14 @@ const app = buildApp({
     database: async () => {
       await pool.query('SELECT 1');
     },
-    storage: async () => {
-      const res = await fetch(config.storageHealthUrl);
-      if (!res.ok) throw new Error(`storage answered ${res.status}`);
-    },
+    ...(config.photoStore === 's3'
+      ? {
+          storage: async () => {
+            const res = await fetch(config.storageHealthUrl);
+            if (!res.ok) throw new Error(`storage answered ${res.status}`);
+          },
+        }
+      : {}),
     // A signed request to the photo bucket, creating it on first use.
     photos: () => photos.ensureReady(),
   },

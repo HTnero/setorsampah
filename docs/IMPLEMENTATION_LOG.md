@@ -535,3 +535,19 @@ Started 2026-11-26, about 23:00 WIB, after phase 6. Written in three parts: perf
   - `docs/DEMO_SCRIPT.md`: weights that leave enough for the Rp 10.000 payout (4,2 kg PET and 1,1 kg cardboard); the admin code, the PINs and how a forgotten PIN is reset.
 - Verification: run `20261127-135402` (720 s, all steps passed), browser tests 46 of 46.
 - Commit: the commit titled "After phase 7: Collector sync fix, demo recording and screenshots"
+
+---
+
+### After phase 7: public demo on Vercel (2026-12-04)
+
+- Why: the course asks for a public link, and the free hosts without a card are serverless (Vercel). The Docker stack is unchanged; the Vercel build is an extra way to run the same app (`docs/VERCEL.md`).
+- Changes:
+  - `apps/api/src/serverless.ts`: the API as one Vercel Function, built by `scripts/vercel-build.mjs` into Vercel's Build Output API format (`.vercel/output`: static PWA, the function, routes, a daily cron). `lib/vercel-env.ts` derives the settings from Vercel and its Neon integration; the API still connects as the restricted app role.
+  - Background work without a worker: `jobs/tick.ts` (shared with `worker.ts`) runs after a request at most once a minute, through Vercel's waitUntil, and from the daily cron request `GET /v1/internal/cron` (bearer `CRON_SECRET`; the free plan allows one cron run a day).
+  - `PHOTO_STORE=db`: photos in the `photo_objects` table (`pgPhotoStore`), as there is no object storage on the free plan.
+  - `NOTIFY_PROVIDER=demo`: messages stored in `demo_messages` and shown on the public page `/pesan` (and `GET /v1/demo/messages`), in place of WhatsApp and SMS. Demo data only.
+  - Migration `0011_serverless_demo.sql`: the two tables; both stay empty in the Docker stack.
+  - `scripts/vercel-check.mjs` runs the built function against the development database; `scripts/vercel-secrets.mjs` writes `.env.vercel` (not committed); `vercel.json` sets the build command.
+  - The unused single-server demo files (Azure/Oracle) were moved out of the repository.
+- Verification: run `20261204-201554` (563 s, all steps passed): tests 291 of 291 (24 shared, 236 API, 31 web); browser tests 46 of 46; production check passed. `scripts/vercel-check.mjs` run by hand against the built output.
+- Commit: the commit titled "After phase 7: Public demo build for Vercel"

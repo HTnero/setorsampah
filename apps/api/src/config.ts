@@ -35,6 +35,12 @@ export const config = {
   notifyBaseUrl: process.env.NOTIFY_BASE_URL ?? 'http://localhost:8025',
   logLevel: process.env.LOG_LEVEL ?? 'info',
   storageHealthUrl: process.env.STORAGE_HEALTH_URL ?? 'http://localhost:9333/cluster/status',
+  /** Where photos are kept: `s3` (SeaweedFS in Docker) or `db` (the Vercel demo). */
+  photoStore: (process.env.PHOTO_STORE ?? 's3') as 's3' | 'db',
+  /** Connections per API process; small on Vercel, where many instances share Neon's pooler. */
+  dbPoolMax: int('DB_POOL_MAX', 10),
+  /** Bearer token Vercel's daily cron request sends (serverless.ts). Empty: no cron route. */
+  cronSecret: process.env.CRON_SECRET ?? '',
   /** S3-compatible photo storage (SeaweedFS in development). */
   s3: {
     endpoint: process.env.S3_ENDPOINT ?? 'http://localhost:8333',
@@ -55,9 +61,10 @@ export const config = {
   },
   /**
    * Messages (stage 7.5): `sink` posts to notify-sink at notifyBaseUrl (development);
-   * `live` sends WhatsApp through the WhatsApp Cloud API and SMS through Twilio.
+   * `live` sends WhatsApp through the WhatsApp Cloud API and SMS through Twilio; `demo`
+   * stores them for the public demo's message page (notify/demo.ts, docs/VERCEL.md).
    */
-  notifyProvider: (process.env.NOTIFY_PROVIDER ?? 'sink') as 'sink' | 'live',
+  notifyProvider: (process.env.NOTIFY_PROVIDER ?? 'sink') as 'sink' | 'live' | 'demo',
   whatsapp: {
     token: process.env.WHATSAPP_TOKEN ?? '',
     phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID ?? '',

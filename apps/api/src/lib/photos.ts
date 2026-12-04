@@ -1,9 +1,11 @@
 /**
  * Photo storage (DESIGN 3, 6.1). Production and development use an S3-compatible
- * bucket (SeaweedFS in Docker); tests use memory. Requests to S3 are signed with AWS
+ * bucket (SeaweedFS in Docker); the Vercel demo keeps photos in the database; tests use
+ * memory. Requests to S3 are signed with AWS
  * Signature Version 4, written out here so the API needs no AWS SDK.
  */
 import { createHash, createHmac } from 'node:crypto';
+import type { Pool } from 'pg';
 
 export interface PhotoStore {
   /** Creates the bucket when it doesn't exist yet. Also the health check. */
@@ -140,6 +142,33 @@ export function s3PhotoStore(settings: S3Settings): PhotoStore {
         body: Buffer.from(await res.arrayBuffer()),
         contentType: res.headers.get('content-type') ?? 'image/jpeg',
       };
+    },
+  };
+}
+
+/**
+ * Photos kept in the database (PHOTO_STORE=db), for hosting without object storage such
+ * as the Vercel demo (docs/VERCEL.md). Photos are compressed on the phone to about 300 KB.
+ */
+export function pgPhotoStore(pool: Pool): PhotoStore {
+  return {
+    async ensureReady() {
+      await pool.query('SELECT 1 FROM photo_objects LIMIT 0');
+    },
+    async put(key, body, contentType) {
+      await pool.query(
+        `INSERT INTO photo_objects (key, content_type, body) VALUES ($1, $2, $3)
+         ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, body = EXCLUDED.body`,
+        [key, contentType, body],
+      );
+    },
+    async get(key) {
+      const { rows } = await pool.query<{ content_type: string; body: Buffer }>(
+        'SELECT content_type, body FROM photo_objects WHERE key = $1',
+        [key],
+      );
+      const row = rows[0];
+      return row ? { body: row.body, contentType: row.content_type } : null;
     },
   };
 }

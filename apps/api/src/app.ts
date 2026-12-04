@@ -15,6 +15,7 @@ import { collectionRoutes } from './collection/routes';
 import { disputeRoutes } from './disputes/routes';
 import { handoverRoutes } from './handover/routes';
 import { identityRoutes } from './identity/routes';
+import { demoMessageRoutes } from './notify/demo';
 import { pushRoutes } from './notify/routes';
 import { reportRoutes } from './reports/routes';
 import { metricsRoutes } from './analytics/metrics';
@@ -41,6 +42,8 @@ export interface AppOptions {
   trustProxy?: boolean;
   /** Database, messaging and clock. Without them only /healthz and /v1/meta exist. */
   services?: Services;
+  /** The public demo's message page, /pesan (NOTIFY_PROVIDER=demo, notify/demo.ts). */
+  demoMessages?: boolean;
 }
 
 function withTimeout(check: HealthCheck, ms: number): Promise<void> {
@@ -119,6 +122,7 @@ export function buildApp(options: AppOptions): FastifyInstance {
     pushRoutes(app, options.services);
     reportRoutes(app, options.services);
     metricsRoutes(app, options.services);
+    if (options.demoMessages) demoMessageRoutes(app, options.services.pool);
   }
 
   app.setNotFoundHandler((request, reply) => {

@@ -19,3 +19,5 @@ test-results/
 apps/web/e2e/.state/
 # Recorded demo videos (scenes and MP4s); upload them, don't commit them.
 demos/
+# Vercel build output (docs/VERCEL.md).
+.vercel/

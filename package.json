@@ -15,7 +15,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "build:web": "npm run build -w @setorsampah/web",
-    "build:check": "npm run build:web && node scripts/check-bundle-size.mjs"
+    "build:check": "npm run build:web && node scripts/check-bundle-size.mjs",
+    "build:vercel": "node scripts/vercel-build.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.14.0",
