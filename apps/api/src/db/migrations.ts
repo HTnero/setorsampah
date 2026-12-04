@@ -94,8 +94,14 @@ async function ensureAppRole(client: PoolClient, role: AppRole): Promise<void> {
       if ((err as { code?: string }).code !== '42710') throw err;
     }
   }
+  // Only a superuser may name the SUPERUSER attribute, even to switch it off. On hosted
+  // databases such as Neon the owner isn't one, and can't create a superuser either.
+  const { rows } = await client.query<{ rolsuper: boolean }>(
+    'SELECT rolsuper FROM pg_roles WHERE rolname = current_user',
+  );
+  const superuser = rows[0]?.rolsuper ? 'NOSUPERUSER ' : '';
   await client.query(
-    `ALTER ROLE ${name} WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD ${password}`,
+    `ALTER ROLE ${name} WITH LOGIN ${superuser}NOCREATEDB NOCREATEROLE PASSWORD ${password}`,
   );
 }
 
